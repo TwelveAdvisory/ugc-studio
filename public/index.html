@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGC Studio</title>
+<meta name="claude:search" content="A private creator dashboard for running UGC campaigns: a script library, a video tracker with post links, views and payouts per platform, monthly earnings against a target, and an invoice builder that downloads PDFs. It has a dark, futuristic look with frosted-glass panels, glass tabs with icons, a glowing progress ring and pill badges. Also known as a content tracker, creator CRM or campaign command centre.">
+<script src="/shim.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a confident command centre for one creator business — glowing, exact, quick to scan
+   IDEA: a frosted-glass mission dashboard floating over deep space
+   PICTURE: the progress ring to the monthly target, glowing cyan, beside the earnings figure
+   COLOUR and TYPE: deep navy #070B1A, glass whites, cyan #22D3EE accent, indigo support; Space Grotesk numbers and headings, Inter body
+   LAYOUT: sticky glass header with campaign switch and icon tabs; each tab a stack of glass panels */
+:root{color-scheme:dark;--bg:#070B1A;--glass:#FFFFFF0F;--glass2:#FFFFFF1C;--line:#FFFFFF26;--ink:#E8EEFF;--mute:#9AA9CC;--soft:#C7D2EE;--acc:#22D3EE;--acc2:#818CF8;--warn:#FCD34D;--ok:#34D399}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 12% -8%,#1E3A8A66,transparent 70%),radial-gradient(800px 560px at 100% 10%,#0E749055,transparent 70%),#070B1A;background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.1}
+h2{font-size:clamp(26px,3vw,34px);text-wrap:balance}h3{font-size:22px}
+a{color:#7DE3FF}.mute{color:var(--mute)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;backdrop-filter:blur(14px)}
+button:hover{background:var(--glass2);border-color:#FFFFFF4D}button.pri{background:var(--acc);border-color:var(--acc);color:#070B1A;font-weight:600;box-shadow:0 0 24px #22D3EE55}
+button.lnk{border:0;background:none;padding:6px 4px;min-height:32px;color:#7DE3FF;backdrop-filter:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#0B1330D9;color:var(--ink);width:100%}
+select option{background:#0B1330;color:#E8EEFF}input::placeholder,textarea::placeholder{color:#7B89AD}
+textarea{min-height:96px;resize:vertical}
+.glass{background:linear-gradient(160deg,#FFFFFF17,#FFFFFF07);border:1px solid var(--line);border-radius:24px;backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 #FFFFFF26}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(3vw,16px)}.scroll{overflow-x:auto}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+<symbol id="i-vid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></symbol>
+<symbol id="i-inv" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c0-1.9-2-3-4.5-3s-4.5 1.1-4.5 3 2 2.6 4.5 3 4.5 1.1 4.5 3-2 3-4.5 3-4.5-1.1-4.5-3"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:#070B1ABF;backdrop-filter:blur(18px);border-bottom:1px solid #FFFFFF14}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;padding-top:16px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;flex:1 1 auto}.brand h1{font-size:26px}.hello{font-size:14px;color:var(--mute)}
+.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#22D3EE,#6366F1);display:grid;place-items:center;color:#070B1A;font:700 18px "Space Grotesk",sans-serif;flex:none;box-shadow:0 0 22px #22D3EE44}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.camp{position:relative;display:flex;align-items:center}.camp .dot{position:absolute;left:16px;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);pointer-events:none}
+.camp select{border-radius:999px;padding-left:34px;background:var(--glass);width:auto;min-width:180px;backdrop-filter:blur(14px)}
+.brk{flex-basis:100%;height:0}
+.tabs{display:flex;gap:6px;padding:6px;border-radius:20px;background:#FFFFFF0D;border:1px solid #FFFFFF1F;backdrop-filter:blur(18px);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:14px;color:#A9B7D9;text-decoration:none;font-weight:500;border:1px solid transparent;font-size:15px}
+.tabs a:hover{color:#fff}.tabs a[aria-current=page]{background:#FFFFFF1F;border-color:#FFFFFF33;color:#fff;font-weight:600;box-shadow:inset 0 1px 0 #FFFFFF33}
+.banner{background:#F59E0B1F;border-bottom:1px solid #F59E0B44;color:#FDE68A;padding:10px max(3vw,16px);font-size:14px}
+@media(max-width:600px){.top{position:static}.brand h1{font-size:22px}.camp select{min-width:0}.tabs a{padding:10px 12px}.tabs a span{display:none}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><div class="logo" aria-hidden="true">US</div><div><h1>UGC Studio</h1><div class="hello" id="hello">Welcome back</div></div></div>
+    <div class="ctl">
+      <div class="camp"><span class="dot" aria-hidden="true"></span><label class="sr" for="campSel">Campaign</label><select id="campSel"><option value="all">All campaigns</option></select></div>
+      <button id="remBtn" hidden><svg class="i"><use href="#i-alert"/></svg>Turn on reminders</button>
+      <button id="appBtn" hidden><svg class="i"><use href="#i-down"/></svg>Install app</button>
+      <button class="pri" data-act="newVideo"><svg class="i"><use href="#i-plus"/></svg>Add video</button>
+    </div>
+    <div class="brk"></div>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <a href="#overview"><svg class="i"><use href="#i-grid"/></svg><span>Overview</span></a>
+      <a href="#scripts"><svg class="i"><use href="#i-doc"/></svg><span>Scripts</span></a>
+      <a href="#videos"><svg class="i"><use href="#i-vid"/></svg><span>Videos</span></a>
+      <a href="#invoices"><svg class="i"><use href="#i-inv"/></svg><span>Invoices</span></a>
+      <a href="#setup"><svg class="i"><use href="#i-set"/></svg><span>Campaigns</span></a>
+    </nav>
+  </div>
+</header>
+<div id="banner" class="banner" hidden></div>
+
+<style>
+main{padding:26px 0 80px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 18px}.head .grow{flex:1 1 240px}
+.og{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.hero{padding:30px;display:flex;gap:30px;align-items:center;flex-wrap:wrap;border-radius:28px;box-shadow:inset 0 1px 0 #FFFFFF33,0 30px 60px #00000055}
+.ring{position:relative;width:200px;height:200px;flex:none}.ring svg{display:block}.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font:600 44px "Space Grotesk",sans-serif}.ring small{font-size:13px;color:var(--mute)}
+.herotxt{flex:1 1 260px;display:flex;flex-direction:column;gap:10px}
+.big{font:600 clamp(52px,7vw,72px)/1 "Space Grotesk",sans-serif;letter-spacing:-.03em}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#FFFFFF12;border:1px solid #FFFFFF22;font-size:13px;white-space:nowrap;color:var(--soft)}
+.pill.lg{padding:8px 14px;font-size:14px;font-weight:500}
+.pill.acc{background:#22D3EE1F;border-color:#22D3EE55;color:#A5F3FC}.pill.warn{background:#F59E0B1A;border-color:#F59E0B55;color:#FDE68A}.pill.ok{background:#34D3991A;border-color:#34D39955;color:#A7F3D0}.pill.dim{color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{padding:20px;border-radius:22px}.tile .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.tile b{display:block;font:600 clamp(28px,3vw,36px)/1.1 "Space Grotesk",sans-serif;margin-top:14px;white-space:nowrap}.tile span{font-size:14px;color:var(--mute)}
+.c-cy{background:#22D3EE26;color:#A5F3FC}.c-in{background:#6366F133;color:#C7D2FE}.c-am{background:#F59E0B26;color:#FCD34D}.c-gr{background:#34D39926;color:#A7F3D0}
+.pane{padding:24px}.pane h3{margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pane h3 small{font:400 13px Inter,sans-serif;color:var(--mute)}
+.vel{display:flex;align-items:flex-end;gap:8px;height:160px}.vel div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:11px;color:var(--mute)}
+.vel i{width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#22D3EE,#6366F155);min-height:3px}.vel .now i{background:linear-gradient(180deg,#7DE3FF,#22D3EE);box-shadow:0 0 18px #22D3EE88}.vel .n{color:var(--ink);font-size:12px}
+.need{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#FFFFFF0A;border:1px solid #FFFFFF1F;margin-bottom:10px;color:var(--ink);text-decoration:none;font-size:15px}
+.need.warn{background:#F59E0B14;border-color:#F59E0B44}.need.warn svg{color:#FCD34D}.need svg{color:#7DE3FF}a.need:hover{border-color:#FFFFFF44}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #FFFFFF1A;vertical-align:top}
+th{font-size:13px;font-weight:500;color:var(--mute)}td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:10px;vertical-align:middle}
+.empty{padding:32px;border:1px dashed #FFFFFF33;border-radius:24px;text-align:center;color:var(--mute);background:#FFFFFF06}
+.empty h2{color:var(--ink);margin-bottom:8px}
+@media(max-width:860px){.og{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hero{padding:22px;gap:18px}.ring,.ring svg{width:150px;height:150px}.ring b{font-size:34px}.vel{height:120px;gap:4px}.vel .d{display:none}}
+</style>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 18px}.chips button{min-height:36px;padding:4px 14px;font-size:14px}.chips button[aria-pressed=true]{background:#22D3EE26;border-color:#22D3EE77;color:#A5F3FC}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.card{padding:20px;display:flex;flex-direction:column;gap:12px}
+.cardtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cardtop select{width:auto;min-height:36px;padding:4px 10px;font-size:14px;margin-left:auto;border-radius:999px}
+.code{font:600 14px "Space Grotesk",sans-serif;color:#7DE3FF;letter-spacing:.02em}
+.hook{font:600 23px/1.2 "Space Grotesk",sans-serif;margin:0}
+.sec b{display:block;font-size:12px;font-weight:500;color:var(--mute);text-transform:none}.sec p{margin:2px 0 0;color:var(--soft)}.pre{white-space:pre-wrap}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}.acts button{min-height:38px;padding:6px 12px;font-size:14px}
+.tw{padding:8px 16px 16px}
+tr.row{cursor:pointer}tr.row:hover td{background:#FFFFFF08}td .sm{font-size:12px;color:var(--mute);display:block}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+input[type=month],input[type=date],input[type=datetime-local]{color-scheme:dark}
+.search{position:relative}.search svg{position:absolute;left:14px;top:13px;color:var(--mute)}.search input{padding-left:42px;border-radius:999px}
+.head select,.head input[type=month]{width:auto;border-radius:999px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #FFFFFF1A}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.cards{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main><div class="wrap" id="main"><p class="mute">Loading your studio…</p></div></main>
+
+<style>
+.ov{position:fixed;inset:0;background:#02040ACC;backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow-y:auto}
+.md{background:linear-gradient(160deg,#121A3AF2,#0B1230F5);border:1px solid #FFFFFF2E;border-radius:28px;width:min(780px,100%);padding:clamp(18px,3vw,30px);box-shadow:0 30px 80px #000A,inset 0 1px 0 #FFFFFF22}
+.md h2{margin-bottom:18px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.fg .full{grid-column:1/-1}
+.fg label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
+.fg label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+fieldset{border:0;border-top:1px solid #FFFFFF1F;padding:14px 0 0;margin:8px 0 0;grid-column:1/-1}legend{font:600 18px "Space Grotesk",sans-serif;padding-right:10px;color:var(--ink)}
+.plat{display:grid;grid-template-columns:110px minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.mdacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:22px}.mdacts .left{margin-right:auto}
+.shots{display:flex;flex-wrap:wrap;gap:8px}.shots a{display:block;width:84px;height:84px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.shots img{width:100%;height:100%;object-fit:cover}
+.lines .ln{display:grid;grid-template-columns:minmax(0,3fr) 70px 110px 34px;gap:8px;margin-bottom:8px}
+.pick{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:6px 12px;background:#0B1330D9}.pick label{flex-direction:row;align-items:center;gap:10px;color:var(--ink);padding:5px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#E8EEFF;color:#070B1A;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;z-index:30;max-width:90vw;box-shadow:0 10px 30px #0008}
+@media(max-width:600px){.fg{grid-template-columns:minmax(0,1fr)}.plat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.plat b{grid-column:1/-1}.lines .ln{grid-template-columns:minmax(0,1fr) 60px 90px 34px}}
+</style>
+<div id="ov" class="ov" hidden><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden role="status"></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>dstr(new Date()), monthNow=()=>today().slice(0,7);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dmy=s=>{if(!s)return '';const[y,m,d]=s.slice(0,10).split('-');return `${+d} ${MON[+m-1]} ${y}`};
+const dt=s=>s?dmy(s)+' '+s.slice(11,16):'';
+const cur=()=>S.settings.currency||'USD';
+const money=(n,c)=>{try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:c||cur(),currencyDisplay:'narrowSymbol',minimumFractionDigits:(n||0)%1?2:0,maximumFractionDigits:2}).format(n||0)}catch(e){return (n||0).toFixed(2)}};
+const num=n=>n==null||n===''||isNaN(n)?'—':Number(n).toLocaleString('en-GB');
+const PL=[['tt','TikTok'],['ig','Instagram'],['yt','YouTube'],['fb','Facebook'],['x','X']];
+const VST=['Filmed','Editing','Changes requested','Edited','Submitted','Approved','Posted','Rejected'];
+function bizAdd(ts,days){const d=new Date(ts);let n=0;while(n<days){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6)n++}return d.getTime()}
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
+const SST=['Idea','Approved','Filmed','Edited','Posted'];
+const S={campaigns:[],formats:[],scripts:[],videos:[],invoices:[],settings:{}};
+let db=null,assets=null,dl=null,live=false,campLoaded=false;
+const view={tab:'overview',camp:'all',month:monthNow(),vf:{status:'',q:'',unpaid:false,month:''},sf:{format:'',status:'',q:''},sel:new Set()};
+try{const c=localStorage.getItem('ugc.camp');if(c)view.camp=c}catch(e){}
+
+const camp=id=>S.campaigns.find(c=>c.id===id)||{};
+const fmt=id=>S.formats.find(f=>f.id===id)||{};
+const inCamp=x=>view.camp==='all'||x.campaignId===view.camp;
+function best(v){let b={views:null,pl:''};for(const[k,n]of PL){const x=v.views?.[k];if(x!==''&&x!=null&&!isNaN(x)&&(b.views==null||+x>b.views))b={views:+x,pl:n}}return b}
+function firstPost(v){return PL.map(([k])=>v.posts?.[k]?.at).filter(Boolean).sort()[0]||''}
+function winClose(v){const t=PL.map(([k])=>v.posts?.[k]?.at).filter(Boolean).map(s=>new Date(s).getTime()+7*864e5);return t.length?Math.max(...t):null}
+function bands(c){return String(c.bands||'').split(/[\n,;]+/).map(s=>s.split(':').map(x=>+String(x).replace(/[^\d.]/g,''))).filter(a=>a.length===2&&a[0]>0&&!isNaN(a[1])).sort((a,b)=>a[0]-b[0])}
+function baseFor(c,d){return c.newBase!==''&&c.newBase!=null&&!isNaN(c.newBase)&&c.newBaseFrom&&d&&d.slice(0,10)>=c.newBaseFrom?+c.newBase:(+c.base||0)}
+function pay(v){
+  const c=camp(v.campaignId),com=(+c.commission||0)/100,base=baseFor(c,firstPost(v)||today());
+  if(v.status==='Rejected')return{state:'Rejected',net:0,est:0};
+  if(!firstPost(v))return{state:'Not posted',net:0,est:0};
+  if(v.override!==''&&v.override!=null&&!isNaN(v.override))return{state:'Qualified',net:+v.override,est:+v.override};
+  const b=best(v),closed=(winClose(v)||0)<=Date.now(),min=+c.minViews||0;
+  if(b.views==null)return{state:closed?'Log views':'In window',net:0,est:base*(1-com)};
+  if(b.views<min)return{state:closed?'Below minimum':'In window',net:0,est:closed?0:base*(1-com)};
+  let bp=0;for(const[m,p]of bands(c))if(b.views>=m)bp=Math.max(bp,p);
+  if(+c.perK>0){const intro=c.perKIntro!==''&&c.perKIntro!=null&&!isNaN(c.perKIntro)&&(!c.perKIntroUntil||firstPost(v).slice(0,10)<c.perKIntroUntil);let k=b.views/1000*(intro?+c.perKIntro:+c.perK);if(+c.perKCap>0)k=Math.min(k,+c.perKCap);bp+=k}
+  let net;if(c.bonusMode==='add')net=c.commOn==='base'?base*(1-com)+bp:(base+bp)*(1-com);else net=Math.max(base,bp)*(1-com);
+  if(+c.xBonus>0&&v.posts?.x?.url)net+= +c.xBonus;
+  net=Math.round(net*100)/100;
+  return closed?{state:'Qualified',net,est:net}:{state:'In window',net:0,est:net};
+}
+
+/* ---------- ui helpers ---------- */
+function toast(t){const n=$('#toast');n.textContent=t;n.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>n.hidden=true,2600)}
+function banner(t){const n=$('#banner');n.textContent=t;n.hidden=!t}
+function modal(html){$('#md').innerHTML=html;$('#ov').hidden=false;const f=$('#md').querySelector('input,select,textarea,button');if(f)f.focus()}
+function closeModal(){$('#ov').hidden=true;$('#md').innerHTML=''}
+function ask(text,yes='Delete'){return new Promise(r=>{modal(`<h2>${esc(text)}</h2><div class="mdacts"><button data-a="no">Cancel</button><button class="pri" data-a="yes">${esc(yes)}</button></div>`);$('#md').onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;$('#md').onclick=null;closeModal();r(a.dataset.a==='yes')}})}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy was blocked — select the text instead')}}
+const opts=(list,sel,blank)=>(blank!=null?`<option value="">${esc(blank)}</option>`:'')+list.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`}).join('');
+const form=id=>Object.fromEntries(new FormData($(id)).entries());
+
+/* ---------- storage ---------- */
+async function put(coll,id,data){
+  const body={...data};delete body.id;
+  const arr=S[coll],i=arr.findIndex(x=>x.id===id),row={...body,id};i<0?arr.push(row):arr.splice(i,1,row);render();
+  if(!db)return;
+  try{await db.collection(coll).doc(id).set(body)}catch(e){toast(e&&e.code==='quota_exceeded'?'Storage is full — delete old rows to add more':'Couldn’t save: '+(e&&e.message||'error'))}
+}
+async function del(coll,id){S[coll]=S[coll].filter(x=>x.id!==id);render();if(db)try{await db.collection(coll).doc(id).delete()}catch(e){toast('Couldn’t delete')}}
+async function putSettings(s){S.settings={...s};render();if(db)try{await db.doc('settings/main').set(S.settings)}catch(e){toast('Couldn’t save settings')}}
+async function save(name,data){
+  if(!dl){toast('Downloads aren’t available in this view');return}
+  try{await dl.save({filename:name,data})}catch(e){if(e&&e.code!=='declined')toast('Download failed: '+(e.message||e.code))}
+}
+
+/* ---------- render ---------- */
+function render(){
+  const a=document.activeElement,aid=a&&a.id,pos=a&&a.selectionStart;
+  $('#hello').textContent=S.settings.name?'Welcome back, '+S.settings.name:'Welcome back';
+  const cs=$('#campSel');cs.innerHTML=opts([['all','All campaigns'],...S.campaigns.map(c=>[c.id,c.name||'Untitled'])],view.camp);
+  if(view.camp!=='all'&&!S.campaigns.some(c=>c.id===view.camp)&&campLoaded)view.camp='all';
+  $$('#tabs a').forEach(x=>x.setAttribute('aria-current',x.hash==='#'+view.tab?'page':'false'));
+  const m=$('#main');
+  m.innerHTML=({overview:rOverview,scripts:rScripts,videos:rVideos,invoices:rInvoices,setup:rSetup}[view.tab]||rOverview)();
+  deskSoon();
+  if(aid){const n=document.getElementById(aid);if(n&&n!==document.activeElement){n.focus();try{if(pos!=null)n.setSelectionRange(pos,pos)}catch(e){}}}
+}
+const noCamp=()=>`<div class="empty"><h2>Add your first campaign</h2><p>Set up CapCut (or any brand) with its rate, commission and minimum views.</p><p><button class="pri" data-act="newCamp">Add campaign</button></p></div>`;
+
+function rOverview(){
+  if(!S.campaigns.length)return noCamp();
+  const m=view.month,vids=S.videos.filter(inCamp),inM=vids.filter(v=>firstPost(v).slice(0,7)===m);
+  let earned=0,pend=0,qN=0,dec=0;
+  for(const v of inM){const p=pay(v);if(p.state==='Qualified'){earned+=p.net;qN++;dec++}else{if(p.state==='Below minimum')dec++;pend+=p.est||0}}
+  const cbs=[];for(const c of (view.camp==='all'?S.campaigns:[camp(view.camp)])){if(!(+c.monthBonus>0&&+c.monthBonusMin>0))continue;const n=inM.filter(v=>v.campaignId===c.id&&pay(v).state!=='Rejected').length;const hit=inM.filter(v=>v.campaignId===c.id&&pay(v).state==='Qualified').length>=+c.monthBonusMin;if(hit)earned+=+c.monthBonus;cbs.push({c,n,min:+c.monthBonusMin,hit})}
+  const wk=(()=>{const d=new Date();const dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow);return dstr(d)})();
+  const wmins=(view.camp==='all'?S.campaigns:[camp(view.camp)]).filter(c=>+c.weeklyMin>0&&c.status!=='Paused').map(c=>({c,n:S.videos.filter(v=>v.campaignId===c.id&&v.status!=='Rejected'&&firstPost(v).slice(0,10)>=wk).length,min:+c.weeklyMin}));
+  const target=view.camp==='all'?(+S.settings.target||0):(+camp(view.camp).target||0);
+  const fE=target?Math.min(1,earned/target):0,fP=target?Math.min(1-fE,pend/target):0;
+  const[yy,mm]=m.split('-').map(Number),dim=new Date(yy,mm,0).getDate(),isNow=m===monthNow(),dLeft=isNow?dim-new Date().getDate()+1:0;
+  const cs=view.camp==='all'?S.campaigns.filter(c=>c.status!=='Paused'):[camp(view.camp)];
+  const baseNet=cs.length?cs.reduce((s,c)=>s+baseFor(c,today())*(1-(+c.commission||0)/100),0)/cs.length:0;
+  const perVid=qN?earned/qN:baseNet,gap=Math.max(0,target-earned-pend);
+  const perDay=dLeft&&perVid?Math.ceil(gap/perVid/dLeft):0;
+  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dstr(d);days.push([k,vids.filter(v=>firstPost(v).slice(0,10)===k).length,d,i===0])}
+  const mx=Math.max(1,...days.map(d=>d[1]));
+  const byF={};inM.forEach(v=>{(byF[v.formatId||'_']=byF[v.formatId||'_']||[]).push(v)});
+  const SW=['#22D3EE','#818CF8','#34D399','#FCD34D','#F472B6','#60A5FA','#A3E635','#FB923C'];
+  const fr=Object.entries(byF).map(([k,a])=>{const vs=a.map(v=>best(v).views).filter(x=>x!=null).sort((x,y)=>x-y),n=vs.length;const med=n?(n%2?vs[(n-1)/2]:(vs[n/2-1]+vs[n/2])/2):null;const ps=a.map(pay),q=ps.filter(p=>p.state==='Qualified').length,d=ps.filter(p=>p.state==='Qualified'||p.state==='Below minimum').length;return{name:fmt(k).name||'No format',n:a.length,med,rate:d?q/d:null,net:ps.reduce((s,p)=>s+(p.state==='Qualified'?p.net:0),0)}}).sort((a,b)=>(b.med||0)-(a.med||0));
+  const scr=S.scripts.filter(inCamp),sc=s=>scr.filter(x=>x.status===s).length,vc=s=>vids.filter(x=>x.status===s).length;
+  const now=Date.now(),closed=vids.filter(v=>{const w=winClose(v);return w&&w<=now&&v.status!=='Rejected'});
+  const needViews=closed.filter(v=>best(v).views==null&&(v.override===''||v.override==null)),needShots=closed.filter(v=>!(v.shots||[]).length);
+  const soon=vids.filter(v=>{const w=winClose(v);return w&&w>now&&w-now<864e5});
+  let allE=0,allP=0;vids.forEach(v=>{const p=pay(v);if(p.state==='Qualified'){allE+=p.net;if(v.paid)allP+=p.net}});
+  const mLabel=`${MON[mm-1]} ${yy}`,C=2*Math.PI*84,pct=Math.round(fE*100);
+  const ic=(id)=>`<svg class="i"><use href="#i-${id}"/></svg>`;
+  const tile=(cls,id,val,lab)=>`<div class="tile glass"><div class="ic ${cls}">${ic(id)}</div><b>${val}</b><span>${lab}</span></div>`;
+  const nowT=Date.now();
+  const overdue=vids.filter(v=>{const c=camp(v.campaignId);return v.status==='Submitted'&&+c.approvalDays>0&&v.submittedAt&&nowT>bizAdd(v.submittedAt,+c.approvalDays)});
+  const slotC=(view.camp==='all'?S.campaigns:[camp(view.camp)]).filter(c=>+c.weeklyCap>0&&c.status!=='Paused').map(c=>({c,n:S.videos.filter(v=>v.campaignId===c.id&&v.submittedAt&&v.submittedAt>=weekStart()).length,cap:+c.weeklyCap}));
+  const needs=[
+    overdue.length?`<a class="need warn" href="#videos" data-act="filt" data-f="Submitted">${ic('clock')}<span>${overdue.length} submitted video${overdue.length>1?'s are':' is'} past the approval deadline: send a reminder</span></a>`:'',
+    vc('Edited')?`<a class="need" href="#videos" data-act="filt" data-f="Edited">${ic('up')}<span>${vc('Edited')} finished edit${vc('Edited')>1?'s':''} ready to submit for approval</span></a>`:'',
+    vc('Changes requested')?`<a class="need warn" href="#videos" data-act="filt" data-f="Changes requested">${ic('alert')}<span>${vc('Changes requested')} video${vc('Changes requested')>1?'s':''} sent back with changes</span></a>`:'',
+    ...wmins.filter(w=>w.n<w.min).map(w=>`<div class="need warn">${ic('alert')}<span>${esc(w.c.name)}: ${w.n} of ${w.min} videos posted this week</span></div>`),
+    needViews.length?`<a class="need warn" href="#videos" data-act="filt" data-f="Log views">${ic('alert')}<span>${needViews.length} video${needViews.length>1?'s':''} need 7-day views logged</span></a>`:'',
+    soon.length?`<div class="need">${ic('up')}<span>${soon.length} window${soon.length>1?'s':''} close in 24 hours: screenshot the analytics</span></div>`:'',
+    needShots.length?`<div class="need">${ic('up')}<span>${needShots.length} closed video${needShots.length>1?'s':''} without an analytics screenshot</span></div>`:'',
+    sc('Approved')?`<a class="need" href="#scripts">${ic('doc')}<span>${sc('Approved')} approved script${sc('Approved')>1?'s':''} ready to film</span></a>`:'',
+    (vc('Filmed')+vc('Editing'))?`<a class="need" href="#videos">${ic('vid')}<span>${vc('Filmed')+vc('Editing')} video${vc('Filmed')+vc('Editing')>1?'s':''} with the editor</span></a>`:'',
+    vc('Approved')?`<a class="need" href="#videos">${ic('check')}<span>${vc('Approved')} approved, waiting to post</span></a>`:''
+  ].filter(Boolean);
+  return `
+  <div class="head"><h2 class="grow">${view.camp==='all'?'All campaigns':esc(camp(view.camp).name)} · ${mLabel}</h2><label class="sr" for="mSel">Month</label><input type="month" id="mSel" value="${esc(m)}"></div>
+  <div class="og">
+    <section class="hero glass">
+      <div class="ring">
+        <svg width="100%" height="100%" viewBox="0 0 200 200" role="img" aria-label="${pct}% of monthly target earned"><circle cx="100" cy="100" r="84" fill="none" stroke="#FFFFFF14" stroke-width="16"/>
+        ${fP>0?`<circle cx="100" cy="100" r="84" fill="none" stroke="#FFFFFF38" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(fP*C).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-fE*C).toFixed(1)}" transform="rotate(-90 100 100)"/>`:''}
+        ${fE>0?`<circle cx="100" cy="100" r="84" fill="none" stroke="#22D3EE" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(fE*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 100 100)" style="filter:drop-shadow(0 0 8px #22D3EE)"/>`:''}</svg>
+        <div><b>${target?pct+'%':'—'}</b><small>of target</small></div>
+      </div>
+      <div class="herotxt">
+        <div class="mute" style="font-size:14px">Earned in ${MON[mm-1]} · qualified, after commission</div>
+        <div class="big">${money(earned)}</div>
+        <div style="color:var(--soft)">${target?`of ${money(target)} · <span style="color:#7DE3FF">+${money(pend)}</span> in open 7-day windows`:'Set a monthly target in Campaigns'}</div>
+        <div class="pills" style="margin-top:6px">
+          ${isNow&&target?(gap>0?`<span class="pill lg acc">${ic('trend')}${perDay} qualifying videos/day to hit target</span>`:`<span class="pill lg ok">${ic('check')}Target covered if open windows land</span>`):''}
+          ${isNow?`<span class="pill lg">${dLeft} day${dLeft>1?'s':''} left</span>`:''}
+          ${perVid?`<span class="pill lg">${money(perVid)} per video</span>`:''}
+          ${slotC.map(x=>`<span class="pill lg ${x.n>=x.cap?'warn':''}">${esc(x.c.name)} slots: ${x.n}/${x.cap} this week</span>`).join('')}
+          ${cbs.map(x=>`<span class="pill lg ${x.hit?'ok':''}">${esc(x.c.name)} consistency bonus: ${x.hit?'earned':x.n+'/'+x.min+' videos'}</span>`).join('')}
+        </div>
+      </div>
+    </section>
+    <div class="tiles">
+      ${tile('c-in','vid',inM.length,'videos posted in '+MON[mm-1])}
+      ${tile('c-cy','check',dec?Math.round(qN/dec*100)+'%':'—','qualifying rate')}
+      ${tile('c-am','clock',money(allE-allP),'earned, unpaid')}
+      ${tile('c-gr','cash',money(allP),'paid to you')}
+    </div>
+  </div>
+  <div class="og">
+    <section class="pane glass"><h3>Posting velocity <small>last 14 days</small></h3>
+      <div class="vel">${days.map(([k,n,d,t])=>`<div class="${t?'now':''}" title="${dmy(k)}: ${n}"><span class="n">${n||''}</span><i style="height:${n/mx*100}%"></i><span class="d">${d.getDate()}</span></div>`).join('')}</div>
+    </section>
+    <section class="pane glass"><h3>Needs you</h3>
+      ${needs.length?needs.join(''):`<div class="need">${ic('check')}<span>All clear. Nothing waiting on you.</span></div>`}
+    </section>
+  </div>
+  <section class="pane glass">
+    <div class="head" style="margin-bottom:12px"><h3 class="grow" style="margin:0">Formats in ${mLabel}</h3>
+      <div class="pills">${['Filmed','Editing','Edited','Submitted','Approved'].map(s=>`<span class="pill">${s} ${vc(s)}</span>`).join('')}<span class="pill acc">Posted ${vc('Posted')}</span></div></div>
+    ${fr.length?`<div class="scroll"><table class="stack"><thead><tr><th>Format</th><th class="num">Posted</th><th class="num">Median views</th><th class="num">Qualify</th><th class="num">Earned</th></tr></thead><tbody>
+    ${fr.map((r,i)=>`<tr><td><span class="sw" style="background:${SW[i%SW.length]}"></span>${esc(r.name)}</td><td class="num">${r.n}</td><td class="num">${num(r.med)}</td><td class="num">${r.rate==null?'—':Math.round(r.rate*100)+'%'}</td><td class="num">${money(r.net)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute" style="margin:0">No videos posted this month yet.</p>'}
+    <p class="mute" style="margin:16px 0 0;font-size:14px">Scripts: ${SST.map(s=>`${s} ${sc(s)}`).join(' · ')}</p>
+  </section>`;
+}
+
+function fmtOptsFor(cid){return S.formats.filter(f=>!cid||cid==='all'||f.campaignId===cid).map(f=>[f.id,(cid==='all'&&S.campaigns.length>1?(camp(f.campaignId).code||camp(f.campaignId).name||'')+' · ':'')+(f.name||'Format')])}
+
+function rScripts(){
+  if(!S.campaigns.length)return noCamp();
+  const f=view.sf;let a=S.scripts.filter(inCamp).filter(s=>(!f.format||s.formatId===f.format)&&(!f.status||s.status===f.status));
+  if(f.q){const q=f.q.toLowerCase();a=a.filter(s=>[s.code,s.hook,s.body,s.cta,s.caption,s.angle,fmt(s.formatId).name].join(' ').toLowerCase().includes(q))}
+  a.sort((x,y)=>String(y.created||'').localeCompare(String(x.created||''))||String(y.code||'').localeCompare(String(x.code||'')));
+  const all=S.scripts.filter(inCamp);
+  return `<div class="head"><h2 class="grow">Scripts</h2><button class="pri" data-act="newScript"><svg class="i"><use href="#i-plus"/></svg>New script</button></div>
+  <div class="head"><div class="grow search"><svg class="i"><use href="#i-search"/></svg><input id="sq" type="search" placeholder="Search hooks, scripts, captions" value="${esc(f.q)}" aria-label="Search scripts"></div>
+  <select id="sfF" aria-label="Format">${opts(fmtOptsFor(view.camp),f.format,'All formats')}</select></div>
+  <div class="chips">${['',...SST].map(s=>`<button data-act="sst" data-s="${s}" aria-pressed="${f.status===s}">${s||'All'} ${s?all.filter(x=>x.status===s).length:all.length}</button>`).join('')}</div>
+  ${a.length?`<div class="cards">${a.map(s=>`<article class="card glass">
+    <div class="cardtop"><span class="code">${esc(s.code||'')}</span><span class="pill acc">${esc(fmt(s.formatId).name||'No format')}</span>${s.angle?`<span class="pill dim">${esc(s.angle)}</span>`:''}
+    <select data-act="sstatus" data-id="${esc(s.id)}" aria-label="Status">${opts(SST,s.status||'Idea')}</select></div>
+    <p class="hook">${esc(s.hook||'(no hook yet)')}</p>
+    ${s.body?`<div class="sec"><b>Script</b><p class="pre">${esc(s.body)}</p></div>`:''}
+    ${s.cta?`<div class="sec"><b>Call to action</b><p class="pre">${esc(s.cta)}</p></div>`:''}
+    ${s.caption?`<div class="sec"><b>Caption</b><p class="pre">${esc(s.caption)}</p></div>`:''}
+    ${s.notes?`<div class="sec"><b>Notes</b><p class="pre">${esc(s.notes)}</p></div>`:''}
+    <div class="acts"><button data-act="cpScript" data-id="${esc(s.id)}"><svg class="i"><use href="#i-copy"/></svg>Copy script</button>${s.caption?`<button data-act="cpCap" data-id="${esc(s.id)}">Copy caption</button>`:''}<button data-act="mkVideo" data-id="${esc(s.id)}"><svg class="i"><use href="#i-vid"/></svg>Add to videos</button><button data-act="editScript" data-id="${esc(s.id)}"><svg class="i"><use href="#i-edit"/></svg>Edit</button></div>
+  </article>`).join('')}</div>`:`<div class="empty">${all.length?'No scripts match these filters.':'No scripts yet. Ask Claude for a batch and they’ll appear here, or add one yourself.'}</div>`}`;
+}
+
+function rVideos(){
+  if(!S.campaigns.length)return noCamp();
+  const f=view.vf;let a=S.videos.filter(inCamp);
+  if(f.status)a=a.filter(v=>f.status==='Log views'||f.status==='In window'||f.status==='Qualified'||f.status==='Below minimum'?pay(v).state===f.status:v.status===f.status);
+  if(f.unpaid)a=a.filter(v=>pay(v).state==='Qualified'&&!v.paid);
+  if(f.month)a=a.filter(v=>firstPost(v).slice(0,7)===f.month);
+  if(f.q){const q=f.q.toLowerCase();a=a.filter(v=>[v.code,v.title,v.notes,fmt(v.formatId).name].join(' ').toLowerCase().includes(q))}
+  a.sort((x,y)=>(firstPost(y)||'9'+(y.created||'')).localeCompare(firstPost(x)||'9'+(x.created||'')));
+  const sel=[...view.sel].filter(id=>a.some(v=>v.id===id));
+  const tot=a.reduce((s,v)=>s+pay(v).net,0);
+  return `<div class="head"><h2 class="grow">Videos</h2><button data-act="csv"><svg class="i"><use href="#i-down"/></svg>Export CSV</button></div>
+  <div class="head"><div class="grow search"><svg class="i"><use href="#i-search"/></svg><input id="vq" type="search" placeholder="Search code, title, notes" value="${esc(f.q)}" aria-label="Search videos"></div>
+  <select id="vfS" aria-label="Status">${opts([...VST,['In window','Payout: in 7-day window'],['Log views','Payout: log views'],['Qualified','Payout: qualified'],['Below minimum','Payout: below minimum']],f.status,'Any status')}</select>
+  <input type="month" id="vfM" value="${esc(f.month)}" aria-label="Posted in month">
+  <label class="mute" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vfU" ${f.unpaid?'checked':''}> Unpaid only</label></div>
+  ${sel.length?`<div class="head"><span>${sel.length} selected</span><button data-act="bulkPaid">Mark paid today</button><button data-act="bulkStatus">Set status…</button><button class="lnk" data-act="clearSel">Clear</button></div>`:''}
+  ${a.length?`<p class="mute" style="margin:0 0 8px">${a.length} videos · ${money(tot)} qualified in this view</p>
+  <div class="scroll glass tw"><table class="stack"><thead><tr><th></th><th>Video</th><th>Status</th><th>First posted</th><th class="num">Best views</th><th>Payout</th><th class="num">Amount</th><th>Paid</th></tr></thead><tbody>
+  ${a.map(v=>{const b=best(v),p=pay(v),w=winClose(v);return `<tr class="row" data-act="editVideo" data-id="${esc(v.id)}">
+    <td data-l="Select"><input type="checkbox" data-act="sel" data-id="${esc(v.id)}" ${view.sel.has(v.id)?'checked':''} aria-label="Select ${esc(v.code||'video')}"></td>
+    <td><b>${esc(v.code||'—')}</b> ${esc(v.title||'')}<span class="sm">${esc(fmt(v.formatId).name||'')}${view.camp==='all'?' · '+esc(camp(v.campaignId).name||''):''}</span></td>
+    <td>${esc(v.status||'')}</td>
+    <td>${firstPost(v)?dt(firstPost(v)):'—'}${w&&w>Date.now()?`<span class="sm">window closes ${dt(dstr(new Date(w))+'T'+pad(new Date(w).getHours())+':'+pad(new Date(w).getMinutes()))}</span>`:''}</td>
+    <td class="num">${num(b.views)}<span class="sm">${esc(b.pl)}</span></td>
+    <td><span class="pill ${p.state==='Qualified'?'ok':p.state==='Log views'?'warn':p.state==='In window'?'acc':'dim'}">${esc(p.state)}</span></td>
+    <td class="num">${p.net?money(p.net):p.est?'<span class="mute">~'+money(p.est)+'</span>':'—'}</td>
+    <td>${v.paid?'Paid '+dmy(v.paidOn||''):''}</td></tr>`}).join('')}
+  </tbody></table></div>`:`<div class="empty">${S.videos.filter(inCamp).length?'No videos match these filters.':'No videos yet. Add one from a script, or with “Add video”.'}</div>`}`;
+}
+
+function invTotal(i){return(i.lines||[]).reduce((s,l)=>s+(+l.qty||0)*(+l.rate||0),0)}
+function rInvoices(){
+  let a=S.invoices.filter(inCamp).sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))||String(y.number).localeCompare(String(x.number)));
+  const out=a.filter(i=>i.status!=='Paid').reduce((s,i)=>s+invTotal(i),0);
+  return `<div class="head"><h2 class="grow">Invoices</h2><button class="pri" data-act="newInv"><svg class="i"><use href="#i-plus"/></svg>New invoice</button></div>
+  <p class="mute" style="margin:-6px 0 16px">${a.length?`${a.length} invoice${a.length>1?'s':''} · ${money(out)} outstanding`:'Invoices are issued in your own name, from the details in Campaigns and settings.'}</p>
+  ${a.length?`<div class="scroll glass tw"><table class="stack"><thead><tr><th>Number</th><th>Bill to</th><th>Issued</th><th>Due</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>
+  ${a.map(i=>`<tr><td><b>${esc(i.number)}</b><span class="sm">${esc(camp(i.campaignId).name||'')}</span></td><td>${esc(i.billName||'')}</td><td>${dmy(i.date)}</td><td>${dmy(i.due)}</td><td class="num">${money(invTotal(i),i.currency)}</td>
+  <td><span class="pill ${i.status==='Paid'?'ok':i.status==='Sent'?'acc':'dim'}">${esc(i.status||'Draft')}</span></td>
+  <td><button class="lnk" data-act="pdf" data-id="${esc(i.id)}">Download PDF</button>${i.status!=='Sent'&&i.status!=='Paid'?`<button class="lnk" data-act="invSent" data-id="${esc(i.id)}">Mark sent</button>`:''}${i.status!=='Paid'?`<button class="lnk" data-act="invPaid" data-id="${esc(i.id)}">Mark paid</button>`:''}<button class="lnk" data-act="editInv" data-id="${esc(i.id)}">Edit</button></td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="empty">No invoices yet.</div>'}`;
+}
+
+function rSetup(){
+  const st=S.settings;
+  return `<div class="head"><h2 class="grow">Campaigns</h2><button class="pri" data-act="newCamp"><svg class="i"><use href="#i-plus"/></svg>Add campaign</button></div>
+  ${S.campaigns.length?`<div class="scroll glass tw"><table class="stack"><thead><tr><th>Campaign</th><th class="num">Base / video</th><th class="num">Commission</th><th class="num">Min views</th><th class="num">Monthly target</th><th>Formats</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.campaigns.map(c=>`<tr><td><b>${esc(c.name)}</b><span class="sm">${esc(c.agency||'')}</span></td><td class="num">${money(+c.base||0,c.currency)}${c.newBase&&c.newBaseFrom?`<span class="sm">→ ${money(+c.newBase,c.currency)} from ${dmy(c.newBaseFrom)}</span>`:c.newBase?`<span class="sm">→ ${money(+c.newBase,c.currency)}, date not set</span>`:''}</td><td class="num">${+c.commission||0}%</td><td class="num">${num(c.minViews)}</td><td class="num">${c.target?money(+c.target,c.currency):'—'}</td><td>${S.formats.filter(f=>f.campaignId===c.id).length}</td><td>${esc(c.status||'Active')}</td><td><button class="lnk" data-act="editCamp" data-id="${esc(c.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No campaigns yet.</div>'}
+  <form id="setF" class="glass pane" style="margin-top:40px">
+  <div class="head"><h2 class="grow">Your details</h2></div>
+  <div class="fg">
+    <label>Full name (on invoices)<input name="name" value="${esc(st.name||'')}"></label>
+    <label>Email<input name="email" type="email" value="${esc(st.email||'')}"></label>
+    <label class="full">Address<textarea name="address" rows="3">${esc(st.address||'')}</textarea></label>
+    <label class="full">Payment details (shown on invoices)<textarea name="bank" rows="4" placeholder="Bank name, account name, IBAN / account number, SWIFT, or PayPal / Wise email">${esc(st.bank||'')}</textarea></label>
+    <label>Invoice number prefix<input name="prefix" value="${esc(st.prefix||'INV-')}"></label>
+    <label>Next invoice number<input name="next" type="number" min="1" value="${esc(st.next||1)}"></label>
+    <label>Payment terms (days)<input name="terms" type="number" min="0" value="${esc(st.terms??14)}"></label>
+    <label>Currency<input name="currency" value="${esc(st.currency||'USD')}" maxlength="3"></label>
+    <label>Overall monthly target<input name="target" type="number" min="0" value="${esc(st.target||10000)}"></label>
+    <label>Your time zone (logged with post times)<input name="tz" value="${esc(st.tz||Intl.DateTimeFormat().resolvedOptions().timeZone||'')}"></label>
+  </div>
+  <div class="mdacts"><button class="pri" type="submit">Save details</button></div>
+  <div class="mdacts" style="justify-content:flex-start"><label class="mute" style="display:flex;gap:10px;align-items:center">Import data file<input type="file" id="impIn" accept=".json,application/json" style="width:auto"></label><button type="button" data-act="exportAll"><svg class="i"><use href="#i-down"/></svg>Download backup</button></div>
+  <p class="mute" style="font-size:13px">Only you can open this dashboard’s data. Payment details stay private even if you share the page.</p>
+  </form>`;
+}
+
+/* ---------- forms ---------- */
+function campForm(c={}){
+  const fl=S.formats.filter(f=>f.campaignId===c.id);
+  modal(`<h2>${c.id?'Edit campaign':'New campaign'}</h2><form id="cF"><div class="fg">
+  <label>Campaign name<input name="name" required value="${esc(c.name||'')}" placeholder="CapCut"></label>
+  <label>Short code (for script IDs)<input name="code" value="${esc(c.code||'')}" placeholder="CC" maxlength="6"></label>
+  <label>Agency<input name="agency" value="${esc(c.agency||'')}" placeholder="Vidfluencer"></label>
+  <label>Status<select name="status">${opts(['Active','Paused','Ended'],c.status||'Active')}</select></label>
+  <label>Base pay per video<input name="base" type="number" step="0.01" min="0" value="${esc(c.base??'')}"></label>
+  <label>New base pay after trial<input name="newBase" type="number" step="0.01" min="0" value="${esc(c.newBase??'')}" placeholder="Leave blank if none"></label>
+  <label>New base applies to videos first posted from<input name="newBaseFrom" type="date" value="${esc(c.newBaseFrom||'')}"></label>
+  <label>Agency commission %<input name="commission" type="number" step="0.1" min="0" max="100" value="${esc(c.commission??'')}"></label>
+  <label>Minimum views to qualify<input name="minViews" type="number" min="0" value="${esc(c.minViews??'')}"></label>
+  <label>Monthly target (after commission)<input name="target" type="number" min="0" value="${esc(c.target??'')}"></label>
+  <label>View bonus<select name="bonusMode">${opts([['replace','Replaces the base pay'],['add','Added on top of the base']],c.bonusMode||'replace')}</select></label>
+  <label>Commission taken from<select name="commOn">${opts([['all','Everything (base + bonuses)'],['base','Base pay only']],c.commOn||'all')}</select></label>
+  <label>Bonus per 1,000 views<input name="perK" type="number" step="0.01" min="0" value="${esc(c.perK??'')}" placeholder="e.g. 1"></label>
+  <label>Max view bonus per video<input name="perKCap" type="number" min="0" value="${esc(c.perKCap??'')}" placeholder="e.g. 1000"></label>
+  <label>First-month rate per 1,000 views<input name="perKIntro" type="number" step="0.01" min="0" value="${esc(c.perKIntro??'')}" placeholder="e.g. 0.75"></label>
+  <label>First-month rate applies to videos before<input name="perKIntroUntil" type="date" value="${esc(c.perKIntroUntil||'')}"></label>
+  <label>Monthly consistency bonus<input name="monthBonus" type="number" min="0" value="${esc(c.monthBonus??'')}" placeholder="e.g. 50"></label>
+  <label>Videos needed for it (per month)<input name="monthBonusMin" type="number" min="0" value="${esc(c.monthBonusMin??'')}" placeholder="e.g. 24"></label>
+  <label>Max videos per week (slots)<input name="weeklyCap" type="number" min="0" value="${esc(c.weeklyCap??'')}" placeholder="e.g. 35"></label>
+  <label>Approval deadline (business days)<input name="approvalDays" type="number" min="0" value="${esc(c.approvalDays??'')}" placeholder="e.g. 2"></label>
+  <label>Bonus per X post<input name="xBonus" type="number" step="0.01" min="0" value="${esc(c.xBonus??'')}" placeholder="e.g. 5"></label>
+  <label>Minimum videos per week<input name="weeklyMin" type="number" min="0" value="${esc(c.weeklyMin??'')}" placeholder="e.g. 6"></label>
+  <label class="full">View bonus bands (views:bonus, one per line, before commission)<textarea name="bands" rows="3" placeholder="100000:200&#10;500000:780">${esc(c.bands||'')}</textarea></label>
+  <label>Currency<input name="currency" value="${esc(c.currency||cur())}" maxlength="3"></label>
+  <label>Pay cycle<input name="cycle" value="${esc(c.cycle||'')}" placeholder="Every 10 days"></label>
+  <fieldset><legend>Invoice to</legend><div class="fg">
+  <label>Name<input name="billName" value="${esc(c.billName||'')}"></label><label>Email<input name="billEmail" value="${esc(c.billEmail||'')}"></label>
+  <label class="full">Address<textarea name="billAddress" rows="2">${esc(c.billAddress||'')}</textarea></label></div></fieldset>
+  <label class="full">Brief notes<textarea name="notes" rows="3">${esc(c.notes||'')}</textarea></label>
+  ${c.id?`<fieldset><legend>Formats</legend><div id="fmL">${fl.map(f=>`<div class="head" style="margin:0 0 6px"><span class="grow"><b>${esc(f.name)}</b> <span class="pill dim">${esc(f.status||'Live')}</span><span class="sm mute" style="display:block">${esc(f.rules||'')}</span></span><button type="button" class="lnk" data-act="editFmt" data-id="${esc(f.id)}">Edit</button></div>`).join('')||'<p class="mute">No formats yet.</p>'}</div><button type="button" data-act="newFmt" data-cid="${esc(c.id)}">Add format</button></fieldset>`:'<p class="mute full">Save the campaign, then add its formats.</p>'}
+  </div><div class="mdacts">${c.id?`<button type="button" class="lnk left" data-act="delCamp" data-id="${esc(c.id)}">Delete campaign</button>`:''}<button type="button" data-act="close">Cancel</button><button class="pri" type="submit">Save</button></div></form>`);
+  $('#cF').onsubmit=e=>{e.preventDefault();const d=form('#cF');const id=c.id||uid();put('campaigns',id,{...c,...d,created:c.created||today()});if(!c.id){view.camp=id;try{localStorage.setItem('ugc.camp',id)}catch(e){}campForm({...d,id})}else closeModal();toast('Campaign saved')};
+}
+function fmtForm(f){
+  modal(`<h2>${f.id?'Edit format':'New format'}</h2><form id="fF"><div class="fg">
+  <label>Format name<input name="name" required value="${esc(f.name||'')}"></label>
+  <label>Status<select name="status">${opts(['Live','Paused'],f.status||'Live')}</select></label>
+  <label>Priority<select name="priority">${opts(['Top','High','Normal','New'],f.priority||'Top')}</select></label>
+  <label>Cap (videos, blank = none)<input name="cap" type="number" min="0" value="${esc(f.cap??'')}"></label>
+  <label class="full">Brief rules<textarea name="rules" rows="3">${esc(f.rules||'')}</textarea></label>
+  <label class="full">Sample / brief link<input name="link" value="${esc(f.link||'')}" placeholder="https://"></label>
+  </div><div class="mdacts">${f.id?`<button type="button" class="lnk left" data-act="delFmt" data-id="${esc(f.id)}">Delete</button>`:''}<button type="button" data-act="backCamp" data-id="${esc(f.campaignId)}">Back</button><button class="pri" type="submit">Save</button></div></form>`);
+  $('#fF').onsubmit=e=>{e.preventDefault();put('formats',f.id||uid(),{...f,...form('#fF')});campForm(camp(f.campaignId));toast('Format saved')};
+}
+function nextCode(cid){const c=camp(cid),p=(c.code||(c.name||'X').slice(0,2)).toUpperCase();const n=S.scripts.filter(s=>s.campaignId===cid).map(s=>+String(s.code||'').replace(/^.*-/,'')||0);return `${p}-${pad3(Math.max(0,...n)+1)}`}
+const pad3=n=>String(n).padStart(3,'0');
+function scriptForm(s={}){
+  const cid=s.campaignId||(view.camp!=='all'?view.camp:S.campaigns[0]?.id);
+  modal(`<h2>${s.id?'Edit script':'New script'}</h2><form id="sF"><div class="fg">
+  <label>Campaign<select name="campaignId" id="sFc">${opts(S.campaigns.map(c=>[c.id,c.name]),cid)}</select></label>
+  <label>Format<select name="formatId" id="sFf">${opts(fmtOptsFor(cid),s.formatId,'No format')}</select></label>
+  <label>Script ID<input name="code" value="${esc(s.code||nextCode(cid))}"></label>
+  <label>Hook angle<select name="angle">${opts(['Curiosity','Result first','Challenge','Mistake','Story','Other'],s.angle,'—')}</select></label>
+  <label class="full">Hook (first 3 seconds)<textarea name="hook" rows="2">${esc(s.hook||'')}</textarea></label>
+  <label class="full">Script / shot list<textarea name="body" rows="6">${esc(s.body||'')}</textarea></label>
+  <label class="full">Call to action<textarea name="cta" rows="2">${esc(s.cta||'')}</textarea></label>
+  <label class="full">Caption and hashtags<textarea name="caption" rows="3">${esc(s.caption||'')}</textarea></label>
+  <label>Status<select name="status">${opts(SST,s.status||'Idea')}</select></label>
+  <label>Notes<input name="notes" value="${esc(s.notes||'')}"></label>
+  </div><div class="mdacts">${s.id?`<button type="button" class="lnk left" data-act="delScript" data-id="${esc(s.id)}">Delete</button>`:''}<button type="button" data-act="close">Cancel</button><button class="pri" type="submit">Save</button></div></form>`);
+  $('#sFc').onchange=e=>{$('#sFf').innerHTML=opts(fmtOptsFor(e.target.value),'','No format')};
+  $('#sF').onsubmit=e=>{e.preventDefault();put('scripts',s.id||uid(),{...s,...form('#sF'),created:s.created||new Date().toISOString()});closeModal();toast('Script saved')};
+}
+function videoForm(v={}){
+  const vid=v.id||uid();let rawFile=v.rawFile||null,editFile=v.editFile||null,draftFile=v.draftFile||null;
+  const cid=v.campaignId||(view.camp!=='all'?view.camp:S.campaigns[0]?.id);const tz=S.settings.tz||'';
+  const p=pay({...v,campaignId:cid});
+  modal(`<h2>${v.id?esc(v.code||'Video'):'New video'}</h2><form id="vF"><div class="fg">
+  <label>Campaign<select name="campaignId" id="vFc">${opts(S.campaigns.map(c=>[c.id,c.name]),cid)}</select></label>
+  <label>Format<select name="formatId" id="vFf">${opts(fmtOptsFor(cid),v.formatId,'No format')}</select></label>
+  <label>Video ID<input name="code" value="${esc(v.code||'')}"></label>
+  <label>Status<select name="status">${opts(VST,v.status||'Filmed')}</select></label>
+  <label class="full">Title / hook<input name="title" value="${esc(v.title||'')}"></label>
+  <label>Raw footage link (Drive)<input name="raw" value="${esc(v.raw||'')}" placeholder="https://drive.google.com/…"></label>
+  <label>Edited video link (Drive)<input name="edit" value="${esc(v.edit||'')}" placeholder="https://drive.google.com/…"></label>
+  ${v.raw&&safe(v.raw)||v.edit&&safe(v.edit)?`<p class="full" style="margin:0">${safe(v.raw)?`<a href="${esc(safe(v.raw))}" target="_blank" rel="noopener">Open raw footage</a> `:''}${safe(v.edit)?` · <a href="${esc(safe(v.edit))}" target="_blank" rel="noopener">Open edit</a>`:''}</p>`:''}
+  <fieldset><legend>Files and editing</legend><div class="fg">
+  <label>Upload raw footage<input type="file" id="rawIn" accept="video/*"></label>
+  <label>Upload finished edit<input type="file" id="editIn" accept="video/*"></label>
+  <p class="full" id="fileLinks" style="margin:0">${[['Raw footage',rawFile],['Auto-edit draft',draftFile],['Finished edit',editFile]].filter(x=>x[1]).map(([n,k])=>`<a href="/_blob/${esc(k)}?dl=1">Download ${n}</a>`).join(' · ')||'<span class="mute">No files uploaded yet.</span>'}</p>
+  <p class="full mute" id="upMsg" style="margin:0"></p>
+  <label class="full">Note to editor<textarea name="editorNote" rows="2" placeholder="What to change, style, reference to match">${esc(v.editorNote||'')}</textarea></label>
+  ${v.editorReply?`<p class="full" style="margin:0"><b>Editor's note:</b> ${esc(v.editorReply)}</p>`:''}
+  ${v.submittedAt?`<p class="full mute" style="margin:0">Submitted for approval ${dt(dstr(new Date(v.submittedAt))+'T'+pad(new Date(v.submittedAt).getHours())+':'+pad(new Date(v.submittedAt).getMinutes()))}</p>`:''}
+  </div></fieldset>
+  <fieldset><legend>Posts</legend><p class="mute" style="margin:0 0 8px;font-size:13px">First publish time per platform${tz?` (${esc(tz)})`:''}. Views are counted for 7 days from each post; only the best platform is paid.</p>
+  ${PL.map(([k,n])=>`<div class="plat"><b>${n}</b><input name="${k}_url" value="${esc(v.posts?.[k]?.url||'')}" placeholder="Post link" aria-label="${n} link"><input name="${k}_at" type="datetime-local" value="${esc(v.posts?.[k]?.at||'')}" aria-label="${n} first published"><input name="${k}_v" type="number" min="0" value="${esc(v.views?.[k]??'')}" placeholder="7-day views" aria-label="${n} 7-day views"></div>`).join('')}
+  </fieldset>
+  <fieldset><legend>Analytics screenshots</legend><div class="shots" id="shots">${(v.shots||[]).map(s=>`<a href="/_blob/${esc(s.id)}" target="_blank" rel="noopener" title="${esc(s.name||'')}"><img src="/_blob/${esc(s.id)}" alt="Screenshot"></a>`).join('')}</div>
+  ${assets?`<label style="margin-top:8px">Add screenshots (images, up to 32 MB each)<input type="file" id="shotIn" accept="image/*" multiple></label>`:'<p class="mute">Uploads aren’t available in this view.</p>'}</fieldset>
+  <fieldset><legend>Payout</legend><div class="fg">
+  <p class="full" style="margin:0">Status: <span class="pill">${esc(p.state)}</span> ${p.net?money(p.net):p.est?'~'+money(p.est)+' if it qualifies':''}</p>
+  <label>Override amount received (after commission)<input name="override" type="number" step="0.01" min="0" value="${esc(v.override??'')}"></label>
+  <label>Paid on<input name="paidOn" type="date" value="${esc(v.paidOn||'')}"></label>
+  <label class="ck"><input type="checkbox" name="paid" ${v.paid?'checked':''}> Paid</label>
+  </div></fieldset>
+  <label class="full">Notes<textarea name="notes" rows="2">${esc(v.notes||'')}</textarea></label>
+  </div><div class="mdacts">${v.id?`<button type="button" class="lnk left" data-act="delVideo" data-id="${esc(v.id)}">Delete</button>`:''}<button type="button" data-act="close">Cancel</button><button class="pri" type="submit">Save</button></div></form>`);
+  let shots=[...(v.shots||[])];
+  $('#vFc').onchange=e=>{$('#vFf').innerHTML=opts(fmtOptsFor(e.target.value),'','No format')};
+  const upBind=(sel,kind,set)=>{const el=$(sel);if(!el)return;el.onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=$('#upMsg');try{const r=await window.ugcUpload(f,{kind,videoId:vid,onProgress:x=>{m.textContent=`Uploading ${f.name}… ${Math.round(x*100)}%`}});set(r.id);m.textContent=`${f.name} uploaded. Remember to save.`}catch(err){m.textContent='Upload failed: '+(err.message||err)}e.target.value=''}};
+  if(window.ugcUpload){upBind('#rawIn','raw',k=>rawFile=k);upBind('#editIn','edit',k=>editFile=k)}
+  const si=$('#shotIn');if(si)si.onchange=async e=>{for(const file of e.target.files){if(file.size>32*1048576){toast(file.name+' is over 32 MB');continue}try{toast('Uploading '+file.name+'…');const r=await assets.upload(file);shots.push({id:r.id,name:file.name});$('#shots').insertAdjacentHTML('beforeend',`<a href="/_blob/${esc(r.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(r.id)}" alt="Screenshot"></a>`)}catch(err){toast('Upload failed: '+(err.message||err.code))}}toast('Uploaded — remember to save');e.target.value=''};
+  $('#vF').onsubmit=e=>{e.preventDefault();const d=form('#vF');const posts={},views={};
+    for(const[k]of PL){posts[k]={url:d[k+'_url']||'',at:d[k+'_at']||'',tz:S.settings.tz||''};const x=d[k+'_v'];views[k]=x===''?null:+x;delete d[k+'_url'];delete d[k+'_at'];delete d[k+'_v']}
+    let status=d.status;if(PL.some(([k])=>posts[k].at)&&['Filmed','Editing','Changes requested','Edited','Submitted','Approved'].includes(status))status='Posted';
+    const submittedAt=status==='Submitted'&&!v.submittedAt?Date.now():(v.submittedAt||null);
+    const row={...v,...d,status,posts,views,shots,rawFile,editFile,draftFile,submittedAt,paid:!!d.paid,paidOn:d.paid?(d.paidOn||today()):'',override:d.override===''?null:+d.override,created:v.created||new Date().toISOString()};
+    put('videos',vid,row);
+    if(v.scriptId){const s=S.scripts.find(x=>x.id===v.scriptId);const ss=status==='Posted'?'Posted':status==='Edited'||status==='Approved'?'Edited':null;if(s&&ss&&s.status!==ss&&SST.indexOf(ss)>SST.indexOf(s.status||'Idea'))put('scripts',s.id,{...s,status:ss})}
+    closeModal();toast('Video saved')};
+}
+function invForm(i={}){
+  const cid=i.campaignId||(view.camp!=='all'?view.camp:S.campaigns[0]?.id),c=camp(cid),t=+(S.settings.terms??14);
+  const d0=today(),due0=(()=>{const d=new Date();d.setDate(d.getDate()+t);return dstr(d)})();
+  let lines=(i.lines||[]).map(l=>({...l}));let vids=[...(i.videoIds||[])];
+  const invoiced=new Set(S.invoices.filter(x=>x.id!==i.id).flatMap(x=>x.videoIds||[]));
+  modal(`<h2>${i.id?'Edit invoice '+esc(i.number):'New invoice'}</h2><form id="iF"><div class="fg">
+  <label>Campaign<select name="campaignId" id="iFc">${opts(S.campaigns.map(x=>[x.id,x.name]),cid)}</select></label>
+  <label>Currency<input name="currency" value="${esc(i.currency||c.currency||cur())}" maxlength="3"></label>
+  <label>Bill to<input name="billName" id="iBn" value="${esc(i.billName??c.billName??'')}"></label>
+  <label>Their email<input name="billEmail" id="iBe" value="${esc(i.billEmail??c.billEmail??'')}"></label>
+  <label class="full">Their address<textarea name="billAddress" id="iBa" rows="2">${esc(i.billAddress??c.billAddress??'')}</textarea></label>
+  <label>Issue date<input name="date" type="date" value="${esc(i.date||d0)}"></label>
+  <label>Due date<input name="due" type="date" value="${esc(i.due||due0)}"></label>
+  <fieldset><legend>Add qualified videos</legend><div class="pick" id="pick"></div><button type="button" style="margin-top:8px" data-act="addPicked">Add selected as lines</button></fieldset>
+  <fieldset><legend>Lines</legend><div class="lines" id="lines"></div><button type="button" data-act="addLine">Add line</button><p id="iTot" class="serif" style="font-size:26px;text-align:right;margin:10px 0 0"></p></fieldset>
+  <label class="full">Notes<textarea name="notes" rows="2" placeholder="Thank you!">${esc(i.notes||'')}</textarea></label>
+  </div><div class="mdacts">${i.id?`<button type="button" class="lnk left" data-act="delInv" data-id="${esc(i.id)}">Delete</button>`:''}<button type="button" data-act="close">Cancel</button><button class="pri" type="submit">Save invoice</button></div></form>`);
+  const pick=()=>{const id=$('#iFc').value;const q=S.videos.filter(v=>v.campaignId===id&&pay(v).state==='Qualified'&&!v.paid&&!invoiced.has(v.id)&&!vids.includes(v.id));
+    $('#pick').innerHTML=q.length?q.map(v=>`<label><input type="checkbox" value="${esc(v.id)}"> ${esc(v.code||'Video')} · ${esc(fmt(v.formatId).name||'')} · ${num(best(v).views)} views · ${money(pay(v).net)}</label>`).join(''):'<p class="mute" style="margin:6px 0">No qualified, unpaid videos left to invoice.</p>'};
+  const drawLines=()=>{$('#lines').innerHTML=lines.map((l,n)=>`<div class="ln"><input data-n="${n}" data-k="desc" value="${esc(l.desc)}" placeholder="Description" aria-label="Description"><input data-n="${n}" data-k="qty" type="number" step="any" value="${esc(l.qty)}" aria-label="Quantity"><input data-n="${n}" data-k="rate" type="number" step="0.01" value="${esc(l.rate)}" aria-label="Rate"><button type="button" class="lnk" data-act="rmLine" data-n="${n}" aria-label="Remove line">✕</button></div>`).join('')||'<p class="mute">No lines yet.</p>';tot()};
+  const tot=()=>{$('#iTot').textContent='Total '+money(lines.reduce((s,l)=>s+(+l.qty||0)*(+l.rate||0),0),$('#iF [name=currency]').value||cur())};
+  $('#lines').oninput=e=>{const n=e.target.dataset.n;if(n==null)return;lines[n][e.target.dataset.k]=e.target.value;tot()};
+  $('#iFc').onchange=()=>{const x=camp($('#iFc').value);$('#iBn').value=x.billName||'';$('#iBe').value=x.billEmail||'';$('#iBa').value=x.billAddress||'';pick()};
+  $('#md').onclick=e=>{const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act;
+    if(k==='addLine'){lines.push({desc:'',qty:1,rate:''});drawLines()}
+    else if(k==='rmLine'){const l=lines.splice(+a.dataset.n,1)[0];if(l&&l.vid)vids=vids.filter(x=>x!==l.vid);drawLines();pick()}
+    else if(k==='addPicked'){$$('#pick input:checked').forEach(c=>{const v=S.videos.find(x=>x.id===c.value);if(!v)return;const b=best(v);vids.push(v.id);lines.push({desc:`UGC video ${v.code||''} · ${fmt(v.formatId).name||''} · posted ${dmy(firstPost(v))} · ${num(b.views)} views (${b.pl})`,qty:1,rate:+pay(v).net.toFixed(2),vid:v.id})});drawLines();pick()}
+  };
+  pick();drawLines();
+  $('#iF').onsubmit=async e=>{e.preventDefault();const d=form('#iF');let number=i.number;
+    if(!number){const st={...S.settings};const n=+st.next||1;number=(st.prefix??'INV-')+pad3(n);st.next=n+1;await putSettings(st)}
+    put('invoices',i.id||uid(),{...i,...d,number,status:i.status||'Draft',lines:lines.map(l=>({desc:l.desc,qty:+l.qty||0,rate:+l.rate||0,vid:l.vid||null})),videoIds:vids});closeModal();toast('Invoice '+number+' saved')};
+}
+
+/* ---------- PDF ---------- */
+async function pdf(i){
+  if(!window.jspdf){toast('The PDF tool is still loading — try again in a moment');return}
+  const{jsPDF}=window.jspdf,d=new jsPDF({unit:'pt',format:'a4'}),st=S.settings,c=i.currency||cur(),L=56,R=539;let y=72;
+  const ink=()=>d.setTextColor(7,11,26),mute=()=>d.setTextColor(90,100,125),wine=()=>d.setTextColor(14,116,144);
+  const M=n=>money(n,c);
+  d.setFont('helvetica','bold');d.setFontSize(30);ink();d.text('Invoice',L,y);
+  d.setFont('helvetica','normal');d.setFontSize(10);mute();
+  d.text(`No. ${i.number}`,R,y-22,{align:'right'});d.text(`Issued ${dmy(i.date)}`,R,y-8,{align:'right'});if(i.due)d.text(`Due ${dmy(i.due)}`,R,y+6,{align:'right'});
+  y+=40;d.setDrawColor(210,216,232);d.line(L,y,R,y);y+=22;
+  const block=(x,title,text,w)=>{mute();d.setFontSize(9);d.text(title,x,y);ink();d.setFontSize(10.5);const ls=d.splitTextToSize(text||'',w);d.text(ls,x,y+15);return ls.length};
+  const h=Math.max(block(L,'From',[st.name,st.address,st.email].filter(Boolean).join('\n'),220),block(310,'Bill to',[i.billName,i.billAddress,i.billEmail].filter(Boolean).join('\n'),229));
+  y+=30+h*13;
+  mute();d.setFontSize(9);d.text('Description',L,y);d.text('Qty',400,y,{align:'right'});d.text('Rate',465,y,{align:'right'});d.text('Amount',R,y,{align:'right'});y+=8;d.line(L,y,R,y);y+=16;
+  ink();d.setFontSize(10);
+  for(const l of i.lines||[]){const ls=d.splitTextToSize(l.desc||'',300);if(y+ls.length*13>770){d.addPage();y=72}
+    d.text(ls,L,y);d.text(String(l.qty),400,y,{align:'right'});d.text(M(+l.rate),465,y,{align:'right'});d.text(M((+l.qty||0)*(+l.rate||0)),R,y,{align:'right'});y+=ls.length*13+8;d.setDrawColor(230,234,244);d.line(L,y-4,R,y-4);y+=6}
+  if(y>700){d.addPage();y=72}
+  y+=10;d.setFont('helvetica','bold');d.setFontSize(20);wine();d.text(`Total ${M(invTotal(i))}`,R,y,{align:'right'});y+=34;
+  d.setFont('helvetica','normal');
+  if(st.bank){mute();d.setFontSize(9);d.text('Payment details',L,y);ink();d.setFontSize(10);const ls=d.splitTextToSize(st.bank,R-L);d.text(ls,L,y+15);y+=24+ls.length*13}
+  if(i.notes){mute();d.setFontSize(9);d.text('Notes',L,y);ink();d.setFontSize(10);d.text(d.splitTextToSize(i.notes,R-L),L,y+15)}
+  await save(`${String(i.number).replace(/[^\w.-]+/g,'_')}.pdf`,d.output('blob'));
+}
+function csv(){
+  const rows=[['Video ID','Campaign','Format','Status','Title','TikTok link','TikTok first posted','TikTok views','Instagram link','Instagram first posted','Instagram views','YouTube link','YouTube first posted','YouTube views','Best views','Best platform','Payout','Amount','Paid','Paid on']];
+  S.videos.filter(inCamp).forEach(v=>{const b=best(v),p=pay(v);rows.push([v.code,camp(v.campaignId).name,fmt(v.formatId).name,v.status,v.title,...PL.flatMap(([k])=>[v.posts?.[k]?.url,v.posts?.[k]?.at,v.views?.[k]]),b.views,b.pl,p.state,p.net.toFixed(2),v.paid?'Yes':'No',v.paidOn])});
+  save(`ugc-videos-${today()}.csv`,rows.map(r=>r.map(x=>{const s=String(x??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n'));
+}
+
+/* ---------- events ---------- */
+function route(){const h=location.hash.slice(1);view.tab=['overview','scripts','videos','invoices','setup'].includes(h)?h:'overview';view.sel.clear();render()}
+addEventListener('hashchange',route);
+$('#campSel').onchange=e=>{view.camp=e.target.value;view.sf.format='';try{localStorage.setItem('ugc.camp',view.camp)}catch(err){}render()};
+$('#ov').onclick=e=>{if(e.target.id==='ov')closeModal()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeModal()});
+$('#main').addEventListener('input',e=>{const id=e.target.id;
+  if(id==='sq'){view.sf.q=e.target.value;render()}else if(id==='vq'){view.vf.q=e.target.value;render()}});
+$('#main').addEventListener('change',e=>{const t=e.target,id=t.id;
+  if(id==='mSel'){view.month=t.value||monthNow();render()}
+  else if(id==='sfF'){view.sf.format=t.value;render()}
+  else if(id==='vfS'){view.vf.status=t.value;render()}else if(id==='vfM'){view.vf.month=t.value;render()}else if(id==='vfU'){view.vf.unpaid=t.checked;render()}
+  else if(t.dataset.act==='sstatus'){const s=S.scripts.find(x=>x.id===t.dataset.id);if(s)put('scripts',s.id,{...s,status:t.value})}
+  else if(t.dataset.act==='sel'){t.checked?view.sel.add(t.dataset.id):view.sel.delete(t.dataset.id);render()}});
+$('#main').addEventListener('change',async e=>{if(e.target.id!=='impIn')return;const f=e.target.files[0];if(!f||!window.ugcApi)return;try{const data=JSON.parse(await f.text());const r=await window.ugcApi('/api/import',{method:'POST',body:JSON.stringify(data)});toast(`Imported ${r.imported} items`);setTimeout(()=>location.reload(),900)}catch(err){toast('Import failed: '+(err.message||err))}e.target.value=''});
+$('#main').addEventListener('submit',e=>{if(e.target.id==='setF'){e.preventDefault();const d=form('#setF');putSettings({...S.settings,...d,currency:(d.currency||'USD').toUpperCase()});toast('Details saved')}});
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act,id=a.dataset.id;
+  if(k==='sel'||k==='sstatus'){e.stopPropagation();return}
+  const find=(c)=>S[c].find(x=>x.id===id);
+  switch(k){
+    case 'close':closeModal();break;
+    case 'newCamp':campForm({currency:cur()});break;
+    case 'editCamp':campForm(find('campaigns'));break;
+    case 'backCamp':campForm(camp(id));break;
+    case 'delCamp':{const c=find('campaigns');if(await ask(`Delete ${c.name}? Its scripts, videos and invoices stay, but lose their campaign.`))del('campaigns',id);break}
+    case 'newFmt':fmtForm({campaignId:a.dataset.cid});break;
+    case 'editFmt':fmtForm(find('formats'));break;
+    case 'delFmt':{const f=find('formats');if(await ask(`Delete the format “${f.name}”?`))del('formats',id);campForm(camp(f.campaignId));break}
+    case 'newScript':scriptForm({});break;
+    case 'editScript':scriptForm(find('scripts'));break;
+    case 'delScript':if(await ask('Delete this script?'))del('scripts',id);break;
+    case 'sst':view.sf.status=a.dataset.s;render();break;
+    case 'cpScript':{const s=find('scripts');copy([s.hook,s.body,s.cta].filter(Boolean).join('\n\n'));break}
+    case 'cpCap':copy(find('scripts').caption||'');break;
+    case 'mkVideo':{const s=find('scripts');if(S.videos.some(v=>v.scriptId===s.id)&&!await ask(`${s.code} already has a video. Add another?`,'Add another'))break;
+      put('videos',uid(),{campaignId:s.campaignId,formatId:s.formatId,scriptId:s.id,code:s.code,title:(s.hook||'').slice(0,90),status:'Filmed',posts:{},views:{},shots:[],created:new Date().toISOString()});
+      if(SST.indexOf(s.status||'Idea')<SST.indexOf('Filmed'))put('scripts',s.id,{...s,status:'Filmed'});toast(`${s.code||'Video'} added to videos`);break}
+    case 'newVideo':videoForm({});break;
+    case 'editVideo':videoForm(find('videos'));break;
+    case 'delVideo':if(await ask('Delete this video row?'))del('videos',id);break;
+    case 'filt':view.vf.status=a.dataset.f;break;
+    case 'clearSel':view.sel.clear();render();break;
+    case 'bulkPaid':{const ids=[...view.sel];for(const x of ids){const v=S.videos.find(y=>y.id===x);if(v)await put('videos',x,{...v,paid:true,paidOn:today()})}view.sel.clear();render();toast(`${ids.length} marked paid`);break}
+    case 'bulkStatus':{modal(`<h2>Set status for ${view.sel.size} videos</h2><div class="fg"><label>Status<select id="bs">${opts(VST,'Edited')}</select></label></div><div class="mdacts"><button data-act="close">Cancel</button><button class="pri" data-act="bulkGo">Apply</button></div>`);break}
+    case 'bulkGo':{const s=$('#bs').value,ids=[...view.sel];closeModal();for(const x of ids){const v=S.videos.find(y=>y.id===x);if(v)await put('videos',x,{...v,status:s})}view.sel.clear();render();break}
+    case 'csv':csv();break;
+    case 'exportAll':{if(!window.ugcApi)break;try{const d=await window.ugcApi('/api/export');save(`ugc-studio-backup-${today()}.json`,JSON.stringify(d,null,1))}catch(err){toast('Backup failed')}break}
+    case 'newInv':if(!S.campaigns.length){toast('Add a campaign first');break}invForm({});break;
+    case 'editInv':invForm(find('invoices'));break;
+    case 'delInv':if(await ask('Delete this invoice?'))del('invoices',id);break;
+    case 'pdf':{const i=find('invoices');if(!S.settings.name)toast('Tip: add your name and payment details in Campaigns and settings');pdf(i);break}
+    case 'invSent':put('invoices',id,{...find('invoices'),status:'Sent'});break;
+    case 'invPaid':{const i=find('invoices');await put('invoices',id,{...i,status:'Paid'});for(const vid of i.videoIds||[]){const v=S.videos.find(y=>y.id===vid);if(v&&!v.paid)await put('videos',vid,{...v,paid:true,paidOn:today()})}toast('Invoice and its videos marked paid');break}
+  }
+});
+
+/* ---------- desktop app ---------- */
+let desk=null,inApp=false,deskT=null;
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,'#22D3EE');g.addColorStop(1,'#6366F1');x.fillStyle=g;x.beginPath();if(x.roundRect)x.roundRect(0,0,256,256,56);else x.rect(0,0,256,256);x.fill();x.fillStyle='#070B1A';x.font='700 112px "Space Grotesk", Inter, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('US',128,136);return c.toDataURL('image/png')}
+function trayIcon(){const c=document.createElement('canvas');c.width=c.height=36;const x=c.getContext('2d');x.strokeStyle='#000';x.lineWidth=4;x.beginPath();x.arc(18,18,13,0,Math.PI*2);x.stroke();x.fillStyle='#000';x.beginPath();x.arc(18,18,5,0,Math.PI*2);x.fill();return c.toDataURL('image/png')}
+function summary(){
+  const m=monthNow();let earned=0,soon=[],logv=[];const now=Date.now();
+  for(const v of S.videos){const p=pay(v);if(firstPost(v).slice(0,7)===m&&p.state==='Qualified')earned+=p.net;const w=winClose(v);if(v.status==='Rejected'||!w)continue;
+    if(w>now&&w-now<864e5)soon.push(v);if(w<=now&&best(v).views==null&&(v.override===''||v.override==null))logv.push(v)}
+  const target=+S.settings.target||0;return{earned,target,pct:target?Math.round(earned/target*100):0,soon,logv};
+}
+function goto(h){location.hash=h;if(desk&&desk.window)desk.window.show().catch(()=>{})}
+async function deskUpdate(){
+  if(!inApp||!live)return;const s=summary();
+  try{await desk.app.dock.setBadge(String(s.soon.length+s.logv.length||''))}catch(e){}
+  try{if(await desk.permissions.state('menu-bar')==='granted')await desk.tray.set({icon:trayIcon(),title:`${money(s.earned)}${s.target?' · '+s.pct+'%':''}`.slice(0,30),toolTip:`This month: ${money(s.earned)} of ${money(s.target)}`.slice(0,100),
+    menu:[{label:`${money(s.earned)} earned this month`,enabled:false},{type:'separator'},{label:'Overview',click:()=>goto('overview')},{label:'Scripts',click:()=>goto('scripts')},{label:'Videos',click:()=>goto('videos')},{label:'Invoices',click:()=>goto('invoices')},{type:'separator'},{label:'Add video',click:()=>{goto('videos');videoForm({})}}]})}catch(e){}
+  try{if(await desk.permissions.state('notifications')==='granted'){
+    let seen={};try{seen=JSON.parse(localStorage.getItem('ugc.notified')||'{}')}catch(e){}
+    const newSoon=s.soon.filter(v=>!seen['s'+v.id]),newLog=s.logv.filter(v=>!seen['l'+v.id]);const msg=[];
+    if(newSoon.length)msg.push(`${newSoon.length} video${newSoon.length>1?'s':''} close${newSoon.length>1?'':'s'} its 7-day window within 24 hours: screenshot the analytics.`);
+    if(newLog.length)msg.push(`${newLog.length} video${newLog.length>1?'s need':' needs'} 7-day views logged.`);
+    if(msg.length){await desk.notification.show({body:('UGC Studio: '+msg.join(' ')).slice(0,300)});newSoon.forEach(v=>seen['s'+v.id]=1);newLog.forEach(v=>seen['l'+v.id]=1);try{localStorage.setItem('ugc.notified',JSON.stringify(seen))}catch(e){}}
+  }}catch(e){}
+}
+function deskSoon(){if(!inApp)return;clearTimeout(deskT);deskT=setTimeout(deskUpdate,1500)}
+async function deskSetup(){
+  try{desk=await window.claude.use('desktop')}catch(e){desk=null}
+  if(!desk)return;
+  if(desk.window&&desk.permissions){inApp=true;
+    desk.app.dock.setIcon(drawIcon()).catch(()=>{});
+    const st=await desk.permissions.state().catch(()=>null);
+    const rb=$('#remBtn');
+    if(st&&(st.notifications==='prompt'||st['menu-bar']==='prompt')){rb.hidden=false;rb.onclick=async()=>{try{await desk.permissions.request(['notifications','menu-bar'])}catch(e){}rb.hidden=true;deskUpdate()}}
+    else if(st&&(st.notifications==='denied'||st['menu-bar']==='denied')){rb.hidden=false;rb.lastChild.textContent='Reminder settings';rb.onclick=()=>desk.permissions.manage().then(deskUpdate).catch(()=>{})}
+    setInterval(deskUpdate,15*60*1000);deskSoon();return}
+  const ab=$('#appBtn');
+  const offer=async(state)=>{
+    if(state==='opened'||state==='cancelled')return;
+    const open=state==='installed'&&desk.install.open;
+    if(open||state==='available'){ab.hidden=false;ab.lastChild.textContent=open?'Open app':'Install app';ab.onclick=()=>desk.install[open?'open':'request']().then(offer,()=>{})}
+    else ab.hidden=true};
+  offer(await desk.install.state().catch(()=>'unavailable'));
+}
+
+/* ---------- boot ---------- */
+route();
+(async()=>{
+  const C=window.claude;if(!C||!C.use){banner('Storage isn’t available here, so changes won’t be saved. Open the dashboard on claude.ai.');return}
+  deskSetup();
+  try{assets=await C.use('assets')}catch(e){}try{dl=await C.use('downloads')}catch(e){}
+  try{db=await C.use('db')}catch(e){db=null}
+  if(!db){banner('Storage isn’t available in this view, so changes won’t be saved.');return}
+  const timer=setTimeout(()=>{if(!live)banner('Your data can’t be reached yet. Check your connection; what you see may be out of date.')},10000);
+  const onErr=e=>{clearTimeout(timer);banner('Lost connection to your data ('+(e&&e.code||'error')+'). Reload the page to reconnect.')};
+  for(const k of ['campaigns','formats','scripts','videos','invoices'])
+    db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(k==='campaigns'&&!s.metadata.fromCache)campLoaded=true;if(!s.metadata.fromCache&&!live){live=true;clearTimeout(timer);banner('')}render()},onErr);
+  db.doc('settings/main').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};render()},onErr);
+})();
+}
+</script>
+</body>
+</html>

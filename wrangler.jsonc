@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ugc-studio",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{ "binding": "DB", "database_name": "ugc-studio" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ugc-studio-media" }],
+  // Emails and Access settings are set in the Cloudflare dashboard (Settings → Variables), not here.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

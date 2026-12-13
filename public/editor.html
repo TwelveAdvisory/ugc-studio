@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGC Studio · Editing queue</title>
+<script src="/shim.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--line:#FFFFFF26;--ink:#E8EEFF;--mute:#9AA9CC;--soft:#C7D2EE;--acc:#22D3EE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 12% -8%,#1E3A8A66,transparent 70%),radial-gradient(800px 560px at 100% 10%,#0E749055,transparent 70%),#070B1A;background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.15}
+a{color:#7DE3FF}.mute{color:var(--mute)}
+.wrap{max-width:1100px;margin:0 auto;padding:22px max(3vw,16px) 80px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#22D3EE,#6366F1);display:grid;place-items:center;color:#070B1A;font:700 17px "Space Grotesk"}
+.tabs{display:flex;gap:6px;padding:6px;border-radius:18px;background:#FFFFFF0D;border:1px solid #FFFFFF1F}
+.tabs button{border:1px solid transparent;background:none;color:#A9B7D9;padding:9px 16px;border-radius:12px;font:500 15px Inter;cursor:pointer;min-height:40px}
+.tabs button[aria-pressed=true]{background:#FFFFFF1F;border-color:#FFFFFF33;color:#fff;font-weight:600}
+.card{background:linear-gradient(160deg,#FFFFFF17,#FFFFFF07);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+.pill{display:inline-flex;padding:4px 11px;border-radius:999px;background:#FFFFFF12;border:1px solid #FFFFFF22;font-size:13px;color:var(--soft)}
+.pill.acc{background:#22D3EE1F;border-color:#22D3EE55;color:#A5F3FC}.pill.warn{background:#F59E0B1A;border-color:#F59E0B55;color:#FDE68A}.pill.ok{background:#34D3991A;border-color:#34D39955;color:#A7F3D0}
+.code{font:600 14px "Space Grotesk";color:#7DE3FF;margin-right:8px}
+.hook{font:600 21px/1.25 "Space Grotesk";margin:10px 0}
+pre{white-space:pre-wrap;font:14px/1.55 Inter;color:var(--soft);margin:0;background:#0B1330B3;border:1px solid #FFFFFF14;border-radius:14px;padding:12px;max-height:340px;overflow:auto}
+.lab{font-size:12px;color:var(--mute);margin:12px 0 4px}
+.note{background:#F59E0B14;border:1px solid #F59E0B44;border-radius:14px;padding:10px 12px;font-size:14px;margin-top:10px}
+.side{display:flex;flex-direction:column;gap:10px}
+button.b,a.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#FFFFFF0F;color:var(--ink);font:500 15px Inter;cursor:pointer;text-decoration:none}
+button.pri{background:var(--acc);border-color:var(--acc);color:#070B1A;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+input[type=file]{font:14px Inter;color:var(--soft)}
+textarea{width:100%;min-height:70px;font:15px Inter;color:var(--ink);background:#0B1330D9;border:1px solid var(--line);border-radius:12px;padding:9px}
+.bar{height:8px;border-radius:99px;background:#FFFFFF14;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.empty{padding:34px;border:1px dashed #FFFFFF33;border-radius:22px;text-align:center;color:var(--mute)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:760px){.card{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><div class="logo">US</div><div><h1 style="font-size:24px">Editing queue</h1><div class="mute" id="who" style="font-size:14px"></div></div></div>
+    <div class="tabs"><button id="tQ" aria-pressed="true">To edit</button><button id="tD" aria-pressed="false">Done</button></div>
+  </div>
+  <div id="list"><p class="mute">Loading your queue…</p></div>
+</div>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+let Q=[],tab='q';const busy={};
+const $=s=>document.querySelector(s);
+async function load(){try{Q=await window.ugcApi('/api/queue');render()}catch(e){$('#list').innerHTML=`<div class="empty">Couldn't load the queue: ${esc(e.message)}</div>`}}
+function card(v){
+  const done=v.status==='Edited';
+  const st=v.status==='Changes requested'?'warn':v.status==='Editing'?'acc':done?'ok':'';
+  const raw=v.rawFile?`<a class="b" href="/_blob/${esc(v.rawFile)}?dl=1">Download raw footage</a>`:safe(v.raw)?`<a class="b" href="${esc(safe(v.raw))}" target="_blank" rel="noopener">Open raw footage</a>`:'<span class="mute">Raw footage not uploaded yet</span>';
+  const draft=v.draftFile?`<a class="b" href="/_blob/${esc(v.draftFile)}?dl=1">Download auto-edit draft</a>`:'';
+  const refs=(v.refs||[]).filter(r=>safe(r.url)).map(r=>`<a href="${esc(safe(r.url))}" target="_blank" rel="noopener">${esc(r.title||'Reference video')}</a>`).join(' · ');
+  return `<article class="card" data-id="${esc(v.id)}">
+   <div>
+    <div><span class="code">${esc(v.code)}</span><span class="pill ${st}">${esc(v.status)}</span> <span class="pill">${esc(v.format.name||v.campaign)}</span></div>
+    <p class="hook">${esc(v.script.hook||v.title)}</p>
+    ${v.editorNote?`<div class="note"><b>Note:</b> ${esc(v.editorNote)}</div>`:''}
+    ${v.script.body?`<div class="lab">Script (what's said and what's on screen)</div><pre>${esc(v.script.body)}</pre>`:''}
+    ${v.script.cta?`<div class="lab">Ending</div><pre>${esc(v.script.cta)}</pre>`:''}
+    ${v.script.caption?`<div class="lab">Caption</div><pre>${esc(v.script.caption)}</pre>`:''}
+    ${v.format.rules?`<div class="lab">Brief rules</div><pre>${esc(v.format.rules)}</pre>`:''}
+    ${refs?`<div class="lab">Reference videos</div><div>${refs}</div>`:''}
+   </div>
+   <div class="side">
+    ${raw}${draft}
+    ${done?`<p class="mute" style="margin:0">Delivered ${v.editedAt?new Date(v.editedAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):''}.</p>${v.editFile?`<a class="b" href="/_blob/${esc(v.editFile)}?dl=1">Download your edit</a>`:''}`:`
+    ${v.status!=='Editing'?`<button class="b" data-a="start" data-id="${esc(v.id)}">Start editing</button>`:''}
+    <div class="lab">Upload finished edit (9:16 video)</div>
+    <input type="file" accept="video/*" data-a="file" data-id="${esc(v.id)}" aria-label="Choose finished edit">
+    <div class="bar" aria-hidden="true"><i id="p-${esc(v.id)}"></i></div>
+    <span class="mute" id="m-${esc(v.id)}" style="font-size:14px"></span>
+    <textarea id="r-${esc(v.id)}" placeholder="Optional note back (anything to flag)">${esc(v.editorReply)}</textarea>
+    <button class="b pri" data-a="done" data-id="${esc(v.id)}" disabled>Submit finished edit</button>`}
+   </div></article>`;
+}
+function render(){
+  const list=Q.filter(v=>tab==='q'?v.status!=='Edited':v.status==='Edited');
+  list.sort((a,b)=>(a.status==='Changes requested'?-1:0)-(b.status==='Changes requested'?-1:0)||String(a.code).localeCompare(String(b.code)));
+  $('#list').innerHTML=list.length?list.map(card).join(''):`<div class="empty">${tab==='q'?'Nothing to edit right now. New clips appear here as soon as they are filmed.':'No finished edits in the last 14 days.'}</div>`;
+}
+const files={};
+document.addEventListener('change',async e=>{
+  const t=e.target;if(t.dataset.a!=='file')return;const id=t.dataset.id,f=t.files[0];if(!f)return;
+  const m=document.getElementById('m-'+id),p=document.getElementById('p-'+id),btn=document.querySelector(`button[data-a="done"][data-id="${CSS.escape(id)}"]`);
+  busy[id]=true;btn.disabled=true;
+  try{const r=await window.ugcUpload(f,{kind:'edit',videoId:id,onProgress:x=>{p.style.width=Math.round(x*100)+'%';m.textContent=`Uploading… ${Math.round(x*100)}%`}});files[id]=r.id;m.textContent=`${f.name} uploaded. Press Submit when you're happy.`;btn.disabled=false}
+  catch(err){m.textContent='Upload failed: '+(err.message||err)+'. Try again.';p.style.width='0'}
+  busy[id]=false;
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='tQ'||b.id==='tD'){tab=b.id==='tQ'?'q':'d';$('#tQ').setAttribute('aria-pressed',tab==='q');$('#tD').setAttribute('aria-pressed',tab==='d');render();return}
+  const id=b.dataset.id,a=b.dataset.a;if(!id||!a)return;
+  b.disabled=true;
+  try{
+    const reply=(document.getElementById('r-'+id)||{}).value;
+    await window.ugcApi('/api/queue/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify(a==='done'?{action:'done',editFile:files[id],reply}:{action:'start'})});
+    await load();
+  }catch(err){alertBox(err.message);b.disabled=false}
+});
+function alertBox(t){const m=document.createElement('div');m.textContent=t;m.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#E8EEFF;color:#070B1A;padding:10px 18px;border-radius:999px;font:500 14px Inter;z-index:9';document.body.appendChild(m);setTimeout(()=>m.remove(),3500)}
+window.ugcApi('/api/me').then(m=>{$('#who').textContent=m.email}).catch(()=>{});
+load();setInterval(()=>{const typing=document.activeElement&&document.activeElement.tagName==='TEXTAREA';if(!document.hidden&&!typing&&!Object.values(busy).some(Boolean)&&!Object.keys(files).length)load()},30000);
+}
+</script>
+</body>
+</html>
