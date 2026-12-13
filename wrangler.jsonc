@@ -6,7 +6,13 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [{ "binding": "DB", "database_name": "ugc-studio", "database_id": "88afb533-9c33-40be-888c-e616c1ee365f" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ugc-studio-media" }],
-  // Emails and Access settings are set in the Cloudflare dashboard (Settings → Variables), not here.
+  // Who can sign in is also controlled by the Access policy on this Worker (Cloudflare dashboard → Worker → Access).
+  "vars": {
+    "ACCESS_TEAM": "twelveadvisory-studio",
+    "ACCESS_AUD": "74e9ec9ed53cbb3dc2292e37e5601e8a0b2fd6537d238054eceb2ea5df0efbb0",
+    "OWNER_EMAILS": "raymond@twelveadvisory.com",
+    "EDITOR_EMAILS": ""
+  },
   "keep_vars": true,
   "observability": { "enabled": true }
 }
