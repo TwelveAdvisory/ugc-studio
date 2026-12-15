@@ -21,7 +21,8 @@ h1,h2,h3,.disp{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;lett
 h2{font-size:clamp(26px,3vw,34px);text-wrap:balance}h3{font-size:22px}
 a{color:#7DE3FF}.mute{color:var(--mute)}
 button,select,input,textarea{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;backdrop-filter:blur(14px)}
+a.btn{text-decoration:none;font-size:15px}button:disabled{opacity:.45;cursor:not-allowed}
+button,a.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;backdrop-filter:blur(14px)}
 button:hover{background:var(--glass2);border-color:#FFFFFF4D}button.pri{background:var(--acc);border-color:var(--acc);color:#070B1A;font-weight:600;box-shadow:0 0 24px #22D3EE55}
 button.lnk{border:0;background:none;padding:6px 4px;min-height:32px;color:#7DE3FF;backdrop-filter:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -279,10 +280,12 @@ function rOverview(){
   const tile=(cls,id,val,lab)=>`<div class="tile glass"><div class="ic ${cls}">${ic(id)}</div><b>${val}</b><span>${lab}</span></div>`;
   const nowT=Date.now();
   const overdue=vids.filter(v=>{const c=camp(v.campaignId);return v.status==='Submitted'&&+c.approvalDays>0&&v.submittedAt&&nowT>bizAdd(v.submittedAt,+c.approvalDays)});
-  const slotC=(view.camp==='all'?S.campaigns:[camp(view.camp)]).filter(c=>+c.weeklyCap>0&&c.status!=='Paused').map(c=>({c,n:S.videos.filter(v=>v.campaignId===c.id&&v.submittedAt&&v.submittedAt>=weekStart()).length,cap:+c.weeklyCap}));
+  const slotC=(view.camp==='all'?S.campaigns:[camp(view.camp)]).filter(c=>+c.weeklyCap>0&&c.status!=='Paused').map(c=>({c,n:S.videos.filter(v=>v.campaignId===c.id&&v.approvedAt&&v.approvedAt>=weekStart()).length,cap:+c.weeklyCap}));
+  const unl=vids.filter(unlinked),noCov=vids.filter(v=>v.status==='Edited'&&!v.coverFile).length;
   const needs=[
     overdue.length?`<a class="need warn" href="#videos" data-act="filt" data-f="Submitted">${ic('clock')}<span>${overdue.length} submitted video${overdue.length>1?'s are':' is'} past the approval deadline: send a reminder</span></a>`:'',
-    vc('Edited')?`<a class="need" href="#videos" data-act="filt" data-f="Edited">${ic('up')}<span>${vc('Edited')} finished edit${vc('Edited')>1?'s':''} ready to submit for approval</span></a>`:'',
+    vc('Edited')?`<a class="need" href="#videos" data-act="filt" data-f="Edited">${ic('up')}<span>${vc('Edited')} finished edit${vc('Edited')>1?'s':''} ready to submit for approval${noCov?` (${noCov} without a cover)`:''}</span></a>`:'',
+    unl.length?`<a class="need warn" href="#videos" data-act="filt" data-f="Link in BriefReel">${ic('alert')}<span>${unl.length} posted video${unl.length>1?'s':''} not linked in BriefReel yet: not paid until linked</span></a>`:'',
     vc('Changes requested')?`<a class="need warn" href="#videos" data-act="filt" data-f="Changes requested">${ic('alert')}<span>${vc('Changes requested')} video${vc('Changes requested')>1?'s':''} sent back with changes</span></a>`:'',
     ...wmins.filter(w=>w.n<w.min).map(w=>`<div class="need warn">${ic('alert')}<span>${esc(w.c.name)}: ${w.n} of ${w.min} videos posted this week</span></div>`),
     needViews.length?`<a class="need warn" href="#videos" data-act="filt" data-f="Log views">${ic('alert')}<span>${needViews.length} video${needViews.length>1?'s':''} need 7-day views logged</span></a>`:'',
@@ -290,7 +293,7 @@ function rOverview(){
     needShots.length?`<div class="need">${ic('up')}<span>${needShots.length} closed video${needShots.length>1?'s':''} without an analytics screenshot</span></div>`:'',
     sc('Approved')?`<a class="need" href="#scripts">${ic('doc')}<span>${sc('Approved')} approved script${sc('Approved')>1?'s':''} ready to film</span></a>`:'',
     (vc('Filmed')+vc('Editing'))?`<a class="need" href="#videos">${ic('vid')}<span>${vc('Filmed')+vc('Editing')} video${vc('Filmed')+vc('Editing')>1?'s':''} with the editor</span></a>`:'',
-    vc('Approved')?`<a class="need" href="#videos">${ic('check')}<span>${vc('Approved')} approved, waiting to post</span></a>`:''
+    vc('Approved')?`<a class="need" href="#videos" data-act="filt" data-f="Approved">${ic('check')}<span>${vc('Approved')} approved, ready to post: open each one for the video, cover and caption</span></a>`:''
   ].filter(Boolean);
   return `
   <div class="head"><h2 class="grow">${view.camp==='all'?'All campaigns':esc(camp(view.camp).name)} · ${mLabel}</h2><label class="sr" for="mSel">Month</label><input type="month" id="mSel" value="${esc(m)}"></div>
@@ -310,7 +313,7 @@ function rOverview(){
           ${isNow&&target?(gap>0?`<span class="pill lg acc">${ic('trend')}${perDay} qualifying videos/day to hit target</span>`:`<span class="pill lg ok">${ic('check')}Target covered if open windows land</span>`):''}
           ${isNow?`<span class="pill lg">${dLeft} day${dLeft>1?'s':''} left</span>`:''}
           ${perVid?`<span class="pill lg">${money(perVid)} per video</span>`:''}
-          ${slotC.map(x=>`<span class="pill lg ${x.n>=x.cap?'warn':''}">${esc(x.c.name)} slots: ${x.n}/${x.cap} this week</span>`).join('')}
+          ${slotC.map(x=>`<span class="pill lg ${x.n>=x.cap?'warn':''}">${esc(x.c.name)} slots: ${x.n}/${x.cap} approved this week</span>`).join('')}
           ${cbs.map(x=>`<span class="pill lg ${x.hit?'ok':''}">${esc(x.c.name)} consistency bonus: ${x.hit?'earned':x.n+'/'+x.min+' videos'}</span>`).join('')}
         </div>
       </div>
@@ -366,7 +369,7 @@ function rScripts(){
 function rVideos(){
   if(!S.campaigns.length)return noCamp();
   const f=view.vf;let a=S.videos.filter(inCamp);
-  if(f.status)a=a.filter(v=>f.status==='Log views'||f.status==='In window'||f.status==='Qualified'||f.status==='Below minimum'?pay(v).state===f.status:v.status===f.status);
+  if(f.status)a=a.filter(v=>f.status==='Link in BriefReel'?unlinked(v):f.status==='Log views'||f.status==='In window'||f.status==='Qualified'||f.status==='Below minimum'?pay(v).state===f.status:v.status===f.status);
   if(f.unpaid)a=a.filter(v=>pay(v).state==='Qualified'&&!v.paid);
   if(f.month)a=a.filter(v=>firstPost(v).slice(0,7)===f.month);
   if(f.q){const q=f.q.toLowerCase();a=a.filter(v=>[v.code,v.title,v.notes,fmt(v.formatId).name].join(' ').toLowerCase().includes(q))}
@@ -375,7 +378,7 @@ function rVideos(){
   const tot=a.reduce((s,v)=>s+pay(v).net,0);
   return `<div class="head"><h2 class="grow">Videos</h2><button data-act="csv"><svg class="i"><use href="#i-down"/></svg>Export CSV</button></div>
   <div class="head"><div class="grow search"><svg class="i"><use href="#i-search"/></svg><input id="vq" type="search" placeholder="Search code, title, notes" value="${esc(f.q)}" aria-label="Search videos"></div>
-  <select id="vfS" aria-label="Status">${opts([...VST,['In window','Payout: in 7-day window'],['Log views','Payout: log views'],['Qualified','Payout: qualified'],['Below minimum','Payout: below minimum']],f.status,'Any status')}</select>
+  <select id="vfS" aria-label="Status">${opts([...VST,['Link in BriefReel','Posted, not linked in BriefReel'],['In window','Payout: in 7-day window'],['Log views','Payout: log views'],['Qualified','Payout: qualified'],['Below minimum','Payout: below minimum']],f.status,'Any status')}</select>
   <input type="month" id="vfM" value="${esc(f.month)}" aria-label="Posted in month">
   <label class="mute" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vfU" ${f.unpaid?'checked':''}> Unpaid only</label></div>
   ${sel.length?`<div class="head"><span>${sel.length} selected</span><button data-act="bulkPaid">Mark paid today</button><button data-act="bulkStatus">Set status…</button><button class="lnk" data-act="clearSel">Clear</button></div>`:''}
@@ -498,8 +501,12 @@ function scriptForm(s={}){
   $('#sFc').onchange=e=>{$('#sFf').innerHTML=opts(fmtOptsFor(e.target.value),'','No format')};
   $('#sF').onsubmit=e=>{e.preventDefault();put('scripts',s.id||uid(),{...s,...form('#sF'),created:s.created||new Date().toISOString()});closeModal();toast('Script saved')};
 }
+const hasLinks=v=>PL.some(([k])=>v.posts?.[k]?.url);
+const unlinked=v=>v.status==='Posted'&&hasLinks(v)&&!v.brLinked;
+function stamp(v,status){const o={};if(status==='Submitted'&&!v.submittedAt)o.submittedAt=Date.now();if((status==='Approved'||status==='Posted')&&!v.approvedAt)o.approvedAt=Date.now();return o}
 function videoForm(v={}){
-  const vid=v.id||uid();let rawFile=v.rawFile||null,editFile=v.editFile||null,draftFile=v.draftFile||null;
+  const vid=v.id||uid();let rawFile=v.rawFile||null,editFile=v.editFile||null,draftFile=v.draftFile||null,coverFile=v.coverFile||null;
+  const scr=v.scriptId?S.scripts.find(x=>x.id===v.scriptId):null;const cap0=v.caption!=null&&v.caption!==''?v.caption:(scr?.caption||'');
   const cid=v.campaignId||(view.camp!=='all'?view.camp:S.campaigns[0]?.id);const tz=S.settings.tz||'';
   const p=pay({...v,campaignId:cid});
   modal(`<h2>${v.id?esc(v.code||'Video'):'New video'}</h2><form id="vF"><div class="fg">
@@ -520,8 +527,17 @@ function videoForm(v={}){
   ${v.editorReply?`<p class="full" style="margin:0"><b>Editor's note:</b> ${esc(v.editorReply)}</p>`:''}
   ${v.submittedAt?`<p class="full mute" style="margin:0">Submitted for approval ${dt(dstr(new Date(v.submittedAt))+'T'+pad(new Date(v.submittedAt).getHours())+':'+pad(new Date(v.submittedAt).getMinutes()))}</p>`:''}
   </div></fieldset>
+  <fieldset><legend>Cover and caption</legend><div class="fg">
+  <div class="full" style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap"><div id="covPrev" style="width:90px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:#FFFFFF10;display:grid;place-items:center;font-size:12px;color:var(--soft)">${coverFile?`<img src="/_blob/${esc(coverFile)}" alt="Cover" style="width:100%;height:100%;object-fit:cover">`:'No cover'}</div>
+  <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:200px"><button type="button" id="covMake" ${editFile?'':'disabled title="Upload the finished edit first"'}>Make cover from the edit</button><label>Or upload a cover image<input type="file" id="covIn" accept="image/*"></label></div></div>
+  <div class="full" id="covTool" hidden></div>
+  <label class="full">Caption and hashtags (use exactly this on every platform)<textarea name="caption" rows="3">${esc(cap0)}</textarea></label>
+  <p class="full mute" id="capWarn" style="margin:0;font-size:13px"></p>
+  <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="kitCap">Copy caption</button>${editFile?`<a class="btn" href="/_blob/${esc(editFile)}?dl=1">Download video</a>`:''}<span id="kitCov">${coverFile?`<a class="btn" href="/_blob/${esc(coverFile)}?dl=1">Download cover</a>`:''}</span></div>
+  </div></fieldset>
   <fieldset><legend>Posts</legend><p class="mute" style="margin:0 0 8px;font-size:13px">First publish time per platform${tz?` (${esc(tz)})`:''}. Views are counted for 7 days from each post; only the best platform is paid.</p>
   ${PL.map(([k,n])=>`<div class="plat"><b>${n}</b><input name="${k}_url" value="${esc(v.posts?.[k]?.url||'')}" placeholder="Post link" aria-label="${n} link"><input name="${k}_at" type="datetime-local" value="${esc(v.posts?.[k]?.at||'')}" aria-label="${n} first published"><input name="${k}_v" type="number" min="0" value="${esc(v.views?.[k]??'')}" placeholder="7-day views" aria-label="${n} 7-day views"></div>`).join('')}
+  <label class="ck" style="margin-top:8px"><input type="checkbox" name="brLinked" ${v.brLinked?'checked':''}> All post links added in BriefReel (only linked posts are paid)</label>
   </fieldset>
   <fieldset><legend>Analytics screenshots</legend><div class="shots" id="shots">${(v.shots||[]).map(s=>`<a href="/_blob/${esc(s.id)}" target="_blank" rel="noopener" title="${esc(s.name||'')}"><img src="/_blob/${esc(s.id)}" alt="Screenshot"></a>`).join('')}</div>
   ${assets?`<label style="margin-top:8px">Add screenshots (images, up to 32 MB each)<input type="file" id="shotIn" accept="image/*" multiple></label>`:'<p class="mute">Uploads aren’t available in this view.</p>'}</fieldset>
@@ -536,16 +552,40 @@ function videoForm(v={}){
   let shots=[...(v.shots||[])];
   $('#vFc').onchange=e=>{$('#vFf').innerHTML=opts(fmtOptsFor(e.target.value),'','No format')};
   const upBind=(sel,kind,set)=>{const el=$(sel);if(!el)return;el.onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=$('#upMsg');try{const r=await window.ugcUpload(f,{kind,videoId:vid,onProgress:x=>{m.textContent=`Uploading ${f.name}… ${Math.round(x*100)}%`}});set(r.id);m.textContent=`${f.name} uploaded. Remember to save.`}catch(err){m.textContent='Upload failed: '+(err.message||err)}e.target.value=''}};
-  if(window.ugcUpload){upBind('#rawIn','raw',k=>rawFile=k);upBind('#editIn','edit',k=>editFile=k)}
+  if(window.ugcUpload){upBind('#rawIn','raw',k=>rawFile=k);upBind('#editIn','edit',k=>{editFile=k;const b=$('#covMake');if(b){b.disabled=false;b.title=''}})}
+  const setCover=k=>{coverFile=k;$('#covPrev').innerHTML=`<img src="/_blob/${esc(k)}" alt="Cover" style="width:100%;height:100%;object-fit:cover">`;$('#kitCov').innerHTML=`<a class="btn" href="/_blob/${esc(k)}?dl=1">Download cover</a>`};
+  const ci=$('#covIn');if(ci)ci.onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=$('#upMsg');try{const r=await window.ugcUpload(f,{kind:'cover',videoId:vid});setCover(r.id);toast('Cover uploaded. Remember to save.')}catch(err){toast('Upload failed: '+(err.message||err))}e.target.value=''};
+  const capCheck=()=>{const t=$('#vF [name=caption]').value,c=camp($('#vFc').value),need=[];const req=(String(c.notes||'').match(/#[A-Za-z0-9_]+/g)||[]).filter(h=>/didthat/i.test(h));for(const h of new Set(req))if(!t.toLowerCase().includes(h.toLowerCase()))need.push(h);if(!/#ad\b/i.test(t))need.push('#ad');$('#capWarn').textContent=need.length?'Missing: '+need.join(', '):''};
+  $('#vF [name=caption]').oninput=capCheck;capCheck();
+  $('#kitCap').onclick=()=>copy($('#vF [name=caption]').value);
+  const cm=$('#covMake');if(cm)cm.onclick=()=>coverTool(editFile,$('#vF [name=title]').value,async blob=>{const f=new File([blob],(v.code||'cover')+'-cover.jpg',{type:'image/jpeg'});const r=await window.ugcUpload(f,{kind:'cover',videoId:vid});setCover(r.id);toast('Cover saved. Remember to save the video.')});
   const si=$('#shotIn');if(si)si.onchange=async e=>{for(const file of e.target.files){if(file.size>32*1048576){toast(file.name+' is over 32 MB');continue}try{toast('Uploading '+file.name+'…');const r=await assets.upload(file);shots.push({id:r.id,name:file.name});$('#shots').insertAdjacentHTML('beforeend',`<a href="/_blob/${esc(r.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(r.id)}" alt="Screenshot"></a>`)}catch(err){toast('Upload failed: '+(err.message||err.code))}}toast('Uploaded — remember to save');e.target.value=''};
   $('#vF').onsubmit=e=>{e.preventDefault();const d=form('#vF');const posts={},views={};
     for(const[k]of PL){posts[k]={url:d[k+'_url']||'',at:d[k+'_at']||'',tz:S.settings.tz||''};const x=d[k+'_v'];views[k]=x===''?null:+x;delete d[k+'_url'];delete d[k+'_at'];delete d[k+'_v']}
     let status=d.status;if(PL.some(([k])=>posts[k].at)&&['Filmed','Editing','Changes requested','Edited','Submitted','Approved'].includes(status))status='Posted';
-    const submittedAt=status==='Submitted'&&!v.submittedAt?Date.now():(v.submittedAt||null);
-    const row={...v,...d,status,posts,views,shots,rawFile,editFile,draftFile,submittedAt,paid:!!d.paid,paidOn:d.paid?(d.paidOn||today()):'',override:d.override===''?null:+d.override,created:v.created||new Date().toISOString()};
+    const st=stamp(v,status);
+    const row={...v,...d,...st,brLinked:!!d.brLinked,status,posts,views,shots,rawFile,editFile,draftFile,coverFile,paid:!!d.paid,paidOn:d.paid?(d.paidOn||today()):'',override:d.override===''?null:+d.override,created:v.created||new Date().toISOString()};
     put('videos',vid,row);
     if(v.scriptId){const s=S.scripts.find(x=>x.id===v.scriptId);const ss=status==='Posted'?'Posted':status==='Edited'||status==='Approved'?'Edited':null;if(s&&ss&&s.status!==ss&&SST.indexOf(ss)>SST.indexOf(s.status||'Idea'))put('scripts',s.id,{...s,status:ss})}
     closeModal();toast('Video saved')};
+}
+function coverTool(editKey,title,onUse){
+  const box=$('#covTool');box.hidden=false;
+  box.innerHTML=`<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><canvas id="covC" width="1080" height="1920" style="width:180px;border-radius:12px;background:#000"></canvas>
+  <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:10px"><label>Pick the frame<input type="range" id="covT" min="0" max="1" step="0.01" value="0.1"></label>
+  <label>Cover text<textarea id="covX" rows="2">${esc(title||'')}</textarea></label>
+  <label>Text position<select id="covP"><option value="top">Top</option><option value="mid">Middle</option><option value="bot">Bottom</option></select></label>
+  <div style="display:flex;gap:8px"><button type="button" class="pri" id="covUse">Use this cover</button><button type="button" id="covX0">Close</button></div><p class="mute" id="covMsg" style="margin:0;font-size:13px">Loading the edit…</p></div></div><video id="covV" src="/_blob/${esc(editKey)}" muted playsinline preload="auto" hidden></video>`;
+  const V=$('#covV'),C=$('#covC'),g=C.getContext('2d');
+  const wrap=(t,w)=>{const out=[];for(const para of t.split('\n')){let line='';for(const word of para.split(/\s+/).filter(Boolean)){const test=line?line+' '+word:word;if(g.measureText(test).width>w&&line){out.push(line);line=word}else line=test}if(line)out.push(line)}return out};
+  const draw=()=>{const vw=V.videoWidth||1080,vh=V.videoHeight||1920,s=Math.max(1080/vw,1920/vh);g.fillStyle='#000';g.fillRect(0,0,1080,1920);g.drawImage(V,(1080-vw*s)/2,(1920-vh*s)/2,vw*s,vh*s);
+    const t=$('#covX').value.trim();if(!t)return;g.font='800 108px "Space Grotesk",Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+    const lines=wrap(t,920).slice(0,5),lh=128,hgt=lines.length*lh,pos=$('#covP').value,y0=pos==='top'?260:pos==='mid'?960-hgt/2+lh/2:1920-300-hgt+lh;
+    lines.forEach((l,i)=>{const y=y0+i*lh,w=g.measureText(l).width+56;g.fillStyle='rgba(0,0,0,.62)';g.beginPath();g.roundRect(540-w/2,y-lh/2+4,w,lh-8,22);g.fill();g.fillStyle='#fff';g.fillText(l,540,y+4)})};
+  const seek=()=>{if(!V.duration)return;V.currentTime=Math.min(V.duration-0.05,+$('#covT').value*V.duration)};
+  V.onloadedmetadata=()=>{seek();$('#covMsg').textContent='Drag to pick a frame, then edit the text.'};V.onseeked=draw;V.onerror=()=>{$('#covMsg').textContent='Could not load the edit in the browser.'};
+  $('#covT').oninput=seek;$('#covX').oninput=draw;$('#covP').onchange=draw;$('#covX0').onclick=()=>{box.hidden=true;box.innerHTML=''};
+  $('#covUse').onclick=()=>{$('#covMsg').textContent='Saving cover…';C.toBlob(async b=>{try{await onUse(b);box.hidden=true;box.innerHTML=''}catch(err){$('#covMsg').textContent='Save failed: '+(err.message||err)}},'image/jpeg',0.9)};
 }
 function invForm(i={}){
   const cid=i.campaignId||(view.camp!=='all'?view.camp:S.campaigns[0]?.id),c=camp(cid),t=+(S.settings.terms??14);
@@ -647,7 +687,7 @@ document.addEventListener('click',async e=>{
     case 'cpScript':{const s=find('scripts');copy([s.hook,s.body,s.cta].filter(Boolean).join('\n\n'));break}
     case 'cpCap':copy(find('scripts').caption||'');break;
     case 'mkVideo':{const s=find('scripts');if(S.videos.some(v=>v.scriptId===s.id)&&!await ask(`${s.code} already has a video. Add another?`,'Add another'))break;
-      put('videos',uid(),{campaignId:s.campaignId,formatId:s.formatId,scriptId:s.id,code:s.code,title:(s.hook||'').slice(0,90),status:'Filmed',posts:{},views:{},shots:[],created:new Date().toISOString()});
+      put('videos',uid(),{campaignId:s.campaignId,formatId:s.formatId,scriptId:s.id,code:s.code,title:(s.hook||'').slice(0,90),caption:s.caption||'',status:'Filmed',posts:{},views:{},shots:[],created:new Date().toISOString()});
       if(SST.indexOf(s.status||'Idea')<SST.indexOf('Filmed'))put('scripts',s.id,{...s,status:'Filmed'});toast(`${s.code||'Video'} added to videos`);break}
     case 'newVideo':videoForm({});break;
     case 'editVideo':videoForm(find('videos'));break;
@@ -656,7 +696,7 @@ document.addEventListener('click',async e=>{
     case 'clearSel':view.sel.clear();render();break;
     case 'bulkPaid':{const ids=[...view.sel];for(const x of ids){const v=S.videos.find(y=>y.id===x);if(v)await put('videos',x,{...v,paid:true,paidOn:today()})}view.sel.clear();render();toast(`${ids.length} marked paid`);break}
     case 'bulkStatus':{modal(`<h2>Set status for ${view.sel.size} videos</h2><div class="fg"><label>Status<select id="bs">${opts(VST,'Edited')}</select></label></div><div class="mdacts"><button data-act="close">Cancel</button><button class="pri" data-act="bulkGo">Apply</button></div>`);break}
-    case 'bulkGo':{const s=$('#bs').value,ids=[...view.sel];closeModal();for(const x of ids){const v=S.videos.find(y=>y.id===x);if(v)await put('videos',x,{...v,status:s})}view.sel.clear();render();break}
+    case 'bulkGo':{const s=$('#bs').value,ids=[...view.sel];closeModal();for(const x of ids){const v=S.videos.find(y=>y.id===x);if(v)await put('videos',x,{...v,...stamp(v,s),status:s})}view.sel.clear();render();break}
     case 'csv':csv();break;
     case 'exportAll':{if(!window.ugcApi)break;try{const d=await window.ugcApi('/api/export');save(`ugc-studio-backup-${today()}.json`,JSON.stringify(d,null,1))}catch(err){toast('Backup failed')}break}
     case 'newInv':if(!S.campaigns.length){toast('Add a campaign first');break}invForm({});break;

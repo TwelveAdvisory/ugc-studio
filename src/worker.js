@@ -149,7 +149,7 @@ export default {
       }
       if (path === '/api/up/start' && req.method === 'POST') {
         const b = await req.json();
-        const kind = ['raw', 'draft', 'edit', 'shot', 'asset', 'ref'].includes(b.kind) ? b.kind : 'asset';
+        const kind = ['raw', 'draft', 'edit', 'cover', 'shot', 'asset', 'ref'].includes(b.kind) ? b.kind : 'asset';
         if (role === 'editor' && kind !== 'edit') return deny();
         const vid = validId(b.videoId) ? b.videoId : 'misc';
         if (role === 'editor') { const v = await getDoc(env, 'videos', vid); if (!v || !QUEUE_STATUSES.includes(v.status)) return deny(); }
